@@ -38,13 +38,13 @@ export default function NotesPanel({ notes, onSave, onDelete, onPdf }) {
       {editing && !editing.id && <Editor note={editing} onCancel={() => setEditing(null)} onSave={async n => { await onSave(n); setEditing(null); }} />}
       {!shown.length && !editing && <div className={s.notesEmpty}>
         <NotebookPen size={22} />
-        <p>{filter === 'tip' ? 'Save any answer from Ask Claude and it lands here.' : 'Jot down strategies, house rules, or what to remember next game night.'}</p>
+        <p>{filter === 'tip' ? 'Save any answer from the Ask tab and it lands here.' : 'Jot down strategies, house rules, or what to remember next game night.'}</p>
       </div>}
       {shown.map(n => editing && editing.id === n.id
         ? <Editor key={n.id} note={editing} onCancel={() => setEditing(null)} onSave={async x => { await onSave(x); setEditing(null); }} />
         : <article key={n.id} className={s.note} data-kind={n.kind}>
           <div className={s.noteHead}>
-            <span className={s.noteKind}>{n.kind === 'tip' ? <><Sparkles size={12} />Tip from Claude</> : <><NotebookPen size={12} />My note</>}</span>
+            <span className={s.noteKind}>{n.kind === 'tip' ? <><Sparkles size={12} />Tip from {n.by || 'Claude'}</> : <><NotebookPen size={12} />My note</>}</span>
             <span className={s.muted}>{new Date(n.updatedAt || n.createdAt).toLocaleDateString()}</span>
             <span className={s.noteTools}>
               <button type="button" className={s.iconBtn} onClick={() => setEditing(n)} aria-label="Edit"><Pencil size={14} /></button>

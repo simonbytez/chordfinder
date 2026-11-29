@@ -2,10 +2,12 @@
 // games you've already built.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Dices, Upload, ClipboardPaste, Search, Trash2, Download, ShieldCheck, HardDriveDownload, ArchiveRestore, Users, Clock, LoaderCircle, Pause, TriangleAlert } from 'lucide-react';
+import { Dices, Upload, ClipboardPaste, Search, Trash2, Download, ShieldCheck, HardDriveDownload, ArchiveRestore, Users, Clock, LoaderCircle, Pause, TriangleAlert, Bot } from 'lucide-react';
 import * as db from '../lib/db';
 import { startNew, subscribeAll, liveGame, settle, stop } from '../lib/builder';
 import { kindOf } from '../lib/extract';
+import { useAi } from '../lib/ai';
+import AiSettings from './AiSettings';
 import { Modal, toast } from './ui';
 import s from '../../../styles/Tutor.module.css';
 
@@ -57,6 +59,8 @@ export default function Library({ onOpen }) {
   const [paste, setPaste] = useState({ name: '', text: '' });
   const [deleting, setDeleting] = useState(null);
   const [storage, setStorage] = useState(null);
+  const [choosing, setChoosing] = useState(false);
+  const ai = useAi();
   const fileRef = useRef(null);
   const restoreRef = useRef(null);
 
@@ -140,12 +144,17 @@ export default function Library({ onOpen }) {
   return <div className={s.library}>
     <header className={s.libTop}>
       <span className={s.brand}><span className={s.brandMark}><Dices size={18} /></span>Tabletop Tutor</span>
-      <Link href="/" className={s.libBack}>boomcat</Link>
+      <span className={s.libTopEnd}>
+        <button type="button" className={s.btnSmall} onClick={() => setChoosing(true)} title="Choose the AI and API key" aria-label={`AI: ${ai.label}. Change it`}>
+          <Bot size={16} /><span className={s.hideSmall}>{ai.label}</span>
+        </button>
+        <Link href="/" className={s.libBack}>boomcat</Link>
+      </span>
     </header>
 
     <div className={s.libHero}>
       <h1>Drop in a rulebook.<br /><span>Learn the game.</span></h1>
-      <p>Claude reads the rules and sets up the game while you watch: a real board with the rulebook’s own art, and as many lessons as it takes to master it, played move by move. Ask it anything about the game, keep notes, and take the cheat sheet with you as a PDF.</p>
+      <p>{ai.name} reads the rules and sets up the game while you watch: a real board with the rulebook’s own art, and as many lessons as it takes to master it, played move by move. Ask it anything about the game, keep notes, and take the cheat sheet with you as a PDF.</p>
     </div>
 
     <div className={s.drop} data-dragging={dragging || undefined}>
@@ -196,12 +205,14 @@ export default function Library({ onOpen }) {
       footer={<><button type="button" className={s.btnGhost} onClick={() => setPasting(false)}>Cancel</button>
         <button type="button" className={s.btnPrimary} onClick={beginPaste}>Build the tutorial</button></>}>
       <label className={s.field}><span>Game name (optional)</span>
-        <input value={paste.name} onChange={e => setPaste(p => ({ ...p, name: e.target.value }))} placeholder="Claude will find it in the rules" />
+        <input value={paste.name} onChange={e => setPaste(p => ({ ...p, name: e.target.value }))} placeholder={`${ai.name} will find it in the rules`} />
       </label>
       <label className={s.field}><span>Rules</span>
         <textarea rows={12} value={paste.text} onChange={e => setPaste(p => ({ ...p, text: e.target.value }))} placeholder="Paste the full rules text here" />
       </label>
     </Modal>}
+
+    {choosing && <AiSettings onClose={() => setChoosing(false)} />}
 
     {deleting && <Modal title={`Delete ${deleting.title}?`} onClose={() => setDeleting(null)}
       footer={<><button type="button" className={s.btnGhost} onClick={() => setDeleting(null)}>Keep it</button>

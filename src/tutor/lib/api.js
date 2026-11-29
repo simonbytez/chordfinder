@@ -1,10 +1,14 @@
-// Talks to /api/tutor. Each call streams Claude's reply in pieces; when the
+// Talks to /api/tutor. Each call streams the AI's reply in pieces; when the
 // server stops a reply to stay inside its time limit, this sends the text so
-// far back and Claude carries on, so callers just see one long stream.
+// far back and the AI carries on, so callers just see one long stream.
+import { AIS, currentAi, keyFor } from './ai';
+
 const PASS_KEY = 'tabletop-tutor:passcode';
 
 export class NeedsPasscode extends Error {}
 export class NeedsSetup extends Error {}
+// The chosen AI needs the visitor's own API key, and it's missing or was rejected
+export class NeedsKey extends Error {}
 export class Declined extends Error {}
 
 export function savedPasscode() {
@@ -17,11 +21,20 @@ export function savePasscode(code) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Which AI to use goes in the headers: the passcode for Jared's Claude, or the visitor's own key
+function aiHeaders() {
+  const ai = currentAi();
+  if (ai === 'jared') return { 'x-tutor-ai': ai, 'x-tutor-passcode': savedPasscode() };
+  const key = keyFor(ai);
+  if (!key) throw new NeedsKey(`Add your ${AIS[ai].company} API key to use ${AIS[ai].label}.`);
+  return { 'x-tutor-ai': ai, 'x-tutor-key': key };
+}
+
 // One request. Resolves to 'done', 'cut' or 'max', or throws.
 async function once(payload, { onText, onThink, signal }) {
   const res = await fetch('/api/tutor', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-tutor-passcode': savedPasscode() },
+    headers: { 'Content-Type': 'application/json', ...aiHeaders() },
     body: JSON.stringify(payload),
     signal,
   });
@@ -30,6 +43,7 @@ async function once(payload, { onText, onThink, signal }) {
     try { info = await res.json(); } catch {}
     if (res.status === 401) throw new NeedsPasscode(info.message || 'This needs the passcode.');
     if (res.status === 503 && info.error === 'setup') throw new NeedsSetup(info.message);
+    if (info.error === 'key') throw new NeedsKey(info.message);
     if (res.status === 413) throw Object.assign(new Error('That was too big to send in one go.'), { retry: false });
     throw Object.assign(new Error(info.message || `The server answered ${res.status}.`), { retry: res.status >= 500 });
   }
@@ -44,9 +58,12 @@ async function once(payload, { onText, onThink, signal }) {
     else if (ev.type === 'think') onThink && onThink(ev.text);
     else if (ev.type === 'cut') end = 'cut';
     else if (ev.type === 'done') {
-      if (ev.stop === 'refusal') throw new Declined('Claude declined to answer that.');
+      if (ev.stop === 'refusal') throw new Declined(`${AIS[currentAi()].name} declined to answer that.`);
       end = ev.stop === 'max_tokens' ? 'max' : 'done';
-    } else if (ev.type === 'error') throw Object.assign(new Error(ev.message), { retry: ev.retry });
+    } else if (ev.type === 'error') {
+      if (ev.kind === 'key') throw new NeedsKey(ev.message);
+      throw Object.assign(new Error(ev.message), { retry: ev.retry });
+    }
   };
   for (;;) {
     const { value, done } = await reader.read();
@@ -81,12 +98,12 @@ export async function run(task, payload, { onText, onThink, signal } = {}) {
       if (text.length === before) quick = true;
     } catch (err) {
       if (signal && signal.aborted) throw err;
-      if (err instanceof NeedsPasscode || err instanceof NeedsSetup || err instanceof Declined || err.retry === false) throw err;
+      if (err instanceof NeedsPasscode || err instanceof NeedsSetup || err instanceof NeedsKey || err instanceof Declined || err.retry === false) throw err;
       failures++;
       if (failures > 3) throw err;
       await sleep(1500 * failures);
     }
-    if (failures > 3) throw new Error('Claude kept stopping before it got anywhere. Try again in a minute.');
+    if (failures > 3) throw new Error(`${AIS[currentAi()].name} kept stopping before it got anywhere. Try again in a minute.`);
   }
   throw new Error('That reply ran too long.');
 }

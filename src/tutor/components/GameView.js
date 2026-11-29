@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Users, Clock, Baby, Trophy, Download, MoreHorizontal, Pause, Play, RotateCw, Trash2, FileText,
   NotebookPen, MessageCircle, List, LoaderCircle, CircleCheck, Circle, Check, Sparkles, TriangleAlert, Lock,
-  ArrowDown, X, GraduationCap, Dices,
+  ArrowDown, X, GraduationCap, Dices, Bot, KeyRound,
 } from 'lucide-react';
 import * as db from '../lib/db';
 import { subscribe, liveGame, settle, resume, stop, patchGame, rebuild } from '../lib/builder';
 import { downloadTutorial, downloadNotes } from '../lib/pdf';
 import { savePasscode } from '../lib/api';
+import { useAi } from '../lib/ai';
 import { loadArt } from '../lib/art';
 import { layoutTable, normalizeBoard, normalizeLesson, stateAt } from '../lib/table';
 import Markdown, { ArtContext } from './Markdown';
@@ -18,6 +19,7 @@ import Table from './Table';
 import LessonPlayer from './LessonPlayer';
 import AskPanel from './AskPanel';
 import NotesPanel from './NotesPanel';
+import AiSettings from './AiSettings';
 import { studyStats } from './Library';
 import { Menu, Modal, toast } from './ui';
 import s from '../../../styles/Tutor.module.css';
@@ -46,7 +48,7 @@ function cleanThinking(t) {
   return String(t || '').replace(/[#*_`>]+/g, '').replace(/\s+/g, ' ').trim().slice(-160);
 }
 
-function BuildBar({ game, follow, onFollow, onPasscode }) {
+function BuildBar({ game, follow, onFollow, onPasscode, onChoose }) {
   const building = BUILDING.includes(game.status);
   const pct = Math.round((game.progress || 0) * 100);
   const thought = cleanThinking(game.thinking);
@@ -61,7 +63,8 @@ function BuildBar({ game, follow, onFollow, onPasscode }) {
         {building && <button type="button" className={s.btnSmall} onClick={() => stop(game.id)}><Pause size={14} />Pause</button>}
         {game.status === 'paused' && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><Play size={14} />Carry on</button>}
         {game.status === 'error' && game.errorKind === 'passcode' && <button type="button" className={s.btnSmallPrimary} onClick={() => onPasscode(() => resume(game.id))}><Lock size={14} />Passcode</button>}
-        {game.status === 'error' && game.errorKind !== 'passcode' && game.errorKind !== 'setup' && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><RotateCw size={14} />Try again</button>}
+        {game.status === 'error' && (game.errorKind === 'key' || game.errorKind === 'setup') && <button type="button" className={s.btnSmallPrimary} onClick={() => onChoose(() => resume(game.id), game.error)}><KeyRound size={14} />Choose the AI</button>}
+        {game.status === 'error' && !['passcode', 'setup', 'key'].includes(game.errorKind) && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><RotateCw size={14} />Try again</button>}
       </span>
       <span className={s.buildPct}>{pct}%</span>
     </div>
@@ -196,6 +199,8 @@ export default function GameView({ id, playing, onPlay, onBack }) {
   const [active, setActive] = useState(null);
   const [passcode, setPasscode] = useState(null);
   const [code, setCode] = useState('');
+  const [choosing, setChoosing] = useState(null);
+  const ai = useAi();
   const [confirm, setConfirm] = useState(null);
   const [art, setArt] = useState({});
   const lastScroll = useRef(0);
@@ -274,6 +279,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
     setNotes(list => list.filter(x => x.id !== noteId));
   }, []);
   const askPasscode = useCallback(retry => { setCode(''); setPasscode({ retry }); }, []);
+  const chooseAi = useCallback((retry, note) => setChoosing({ retry, note }), []);
 
   if (game === false) {
     return <div className={s.missing}>
@@ -336,13 +342,14 @@ export default function GameView({ id, playing, onPlay, onBack }) {
         ]} />
         <Menu className={s.iconBtn} icon={<MoreHorizontal size={18} />} items={[
           ['Save a copy to share', exportGame, <Download key="a" size={16} />],
+          ['Choose the AI', () => setChoosing({}), <Bot key="d" size={16} />],
           hasRules && !building && ['Rebuild the tutorial', () => setConfirm('rebuild'), <RotateCw key="b" size={16} />],
           ['Delete this game', () => setConfirm('delete'), <Trash2 key="c" size={16} />, true],
         ]} />
       </div>
     </div>
 
-    {showBar && <BuildBar game={game} follow={follow} onFollow={v => { setFollow(v); lastScroll.current = 0; }} onPasscode={askPasscode} />}
+    {showBar && <BuildBar game={game} follow={follow} onFollow={v => { setFollow(v); lastScroll.current = 0; }} onPasscode={askPasscode} onChoose={chooseAi} />}
 
     {playItem && <LessonPlayer key={playItem.key} item={playItem} lesson={lessons[playItem.key]} board={board} art={art} figures={figures} saved={game.study?.play?.[playItem.key]}
       onSave={saveProgress} onResult={saveResult} onExit={() => onPlay(null)} next={nextItem} onNext={() => onPlay(nextItem.key)} onAsk={title => onAsk({ title })} />}
@@ -362,21 +369,21 @@ export default function GameView({ id, playing, onPlay, onBack }) {
         {textItems.map(item => <SectionCard key={item.key} game={game} item={item} onLearned={onLearned} onAnswer={onAnswer} onAsk={onAsk} />)}
         {!game.plan?.length && BUILDING.includes(game.status) && <div className={s.planning}>
           <div className={s.skeleton}><i /><i /><i /></div>
-          <p>{game.status === 'reading' ? 'Reading the rules…' : 'Claude is reading the rulebook and planning your lessons. They’ll appear here as they’re written.'}</p>
+          <p>{game.status === 'reading' ? 'Reading the rules…' : `${ai.name} is reading the rulebook and planning your lessons. They’ll appear here as they’re written.`}</p>
         </div>}
         {game.status === 'ready' && <div className={s.finish}>
           <Trophy size={22} />
-          <div><strong>That’s the whole tutorial.</strong><p>Grab the PDF for the table, or ask Claude about anything that’s still fuzzy.</p></div>
+          <div><strong>That’s the whole tutorial.</strong><p>Grab the PDF for the table, or ask {ai.name} about anything that’s still fuzzy.</p></div>
         </div>}
       </main>}
       <aside className={s.side} data-open={drawer || undefined}>
         <div className={s.tabs} role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'ask'} onClick={() => setTab('ask')}><MessageCircle size={16} />Ask Claude</button>
+          <button type="button" role="tab" aria-selected={tab === 'ask'} onClick={() => setTab('ask')}><MessageCircle size={16} />Ask {ai.name}</button>
           <button type="button" role="tab" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}><NotebookPen size={16} />Notes{notes.length > 0 && <em>{notes.length}</em>}</button>
           <button type="button" className={`${s.iconBtn} ${s.drawerClose}`} onClick={() => setDrawer(false)} aria-label="Close"><X size={18} /></button>
         </div>
         <div className={s.tabBody} hidden={tab !== 'ask'}>
-          <AskPanel game={game} rules={rules} draft={draft} notes={notes} onSaveNote={saveNote} onPasscode={askPasscode} />
+          <AskPanel game={game} rules={rules} draft={draft} notes={notes} onSaveNote={saveNote} onPasscode={askPasscode} onChoose={chooseAi} />
         </div>
         <div className={s.tabBody} hidden={tab !== 'notes'}>
           <NotesPanel game={game} notes={notes} onSave={saveNote} onDelete={deleteNote} onPdf={() => pdf('notes')} />
@@ -390,7 +397,8 @@ export default function GameView({ id, playing, onPlay, onBack }) {
     </div>
 
     {passcode && <Modal title="Enter the passcode" onClose={() => setPasscode(null)}
-      footer={<><button type="button" className={s.btnGhost} onClick={() => setPasscode(null)}>Cancel</button>
+      footer={<><button type="button" className={s.passAlt} onClick={() => { const r = passcode.retry; setPasscode(null); setChoosing({ retry: r }); }}>Use your own key instead</button>
+        <button type="button" className={s.btnGhost} onClick={() => setPasscode(null)}>Cancel</button>
         <button type="button" className={s.btnPrimary} onClick={() => { savePasscode(code.trim()); const r = passcode.retry; setPasscode(null); r(); }}>Continue</button></>}>
       <p>Whoever runs this site set a passcode for using Claude. It’s saved in this browser once you enter it.</p>
       <label className={s.field}><span>Passcode</span>
@@ -398,6 +406,8 @@ export default function GameView({ id, playing, onPlay, onBack }) {
           onKeyDown={e => { if (e.key === 'Enter') { savePasscode(code.trim()); const r = passcode.retry; setPasscode(null); r(); } }} />
       </label>
     </Modal>}
+
+    {choosing && <AiSettings note={choosing.note} onClose={() => setChoosing(null)} onSaved={choosing.retry} />}
 
     {confirm === 'delete' && <Modal title={`Delete ${game.title}?`} onClose={() => setConfirm(null)}
       footer={<><button type="button" className={s.btnGhost} onClick={() => setConfirm(null)}>Keep it</button>
@@ -408,7 +418,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
     {confirm === 'rebuild' && <Modal title="Rebuild the tutorial?" onClose={() => setConfirm(null)}
       footer={<><button type="button" className={s.btnGhost} onClick={() => setConfirm(null)}>Cancel</button>
         <button type="button" className={s.btnPrimary} onClick={() => { setConfirm(null); setFollow(true); rebuild(id); window.scrollTo(0, 0); }}><RotateCw size={16} />Rebuild</button></>}>
-      <p>Claude plans the lessons and sets up the table again from the saved rulebook. Your notes and chat stay; lesson progress and quiz answers start over.</p>
+      <p>{ai.name} plans the lessons and sets up the table again from the saved rulebook. Your notes and chat stay; lesson progress and quiz answers start over.</p>
     </Modal>}
   </div></ArtContext.Provider>;
 }

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Square, BookmarkPlus, BookmarkCheck, Copy, Trash2, Sparkles } from 'lucide-react';
 import * as db from '../lib/db';
-import { run, NeedsPasscode } from '../lib/api';
+import { run, NeedsPasscode, NeedsKey } from '../lib/api';
+import { useAi } from '../lib/ai';
 import Markdown from './Markdown';
 import { toast } from './ui';
 import s from '../../../styles/Tutor.module.css';
@@ -32,7 +33,8 @@ async function copy(text) {
   toast('Copied.');
 }
 
-export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPasscode }) {
+export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPasscode, onChoose }) {
+  const ai = useAi();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(null);
@@ -82,12 +84,12 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
         onText: (t, all) => { partial = all; setBusy(b => ({ ...b, text: all })); },
         onThink: t => setBusy(b => ({ ...b, think: (b.think + t).slice(-300) })),
       });
-      const done = [...asked, { id: db.newId(), role: 'assistant', text: answer.trim(), q: question, at: Date.now() }];
+      const done = [...asked, { id: db.newId(), role: 'assistant', text: answer.trim(), q: question, by: ai.name, at: Date.now() }];
       setMessages(done);
       keep(done);
     } catch (err) {
       if (c.signal.aborted && partial) {
-        const done = [...asked, { id: db.newId(), role: 'assistant', text: `${partial.trim()}\n\n*(Stopped.)*`, q: question, at: Date.now() }];
+        const done = [...asked, { id: db.newId(), role: 'assistant', text: `${partial.trim()}\n\n*(Stopped.)*`, q: question, by: ai.name, at: Date.now() }];
         setMessages(done);
         keep(done);
       } else {
@@ -96,6 +98,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
         keep(messages);
         setInput(question);
         if (err instanceof NeedsPasscode) onPasscode(() => ask(question));
+        else if (err instanceof NeedsKey) onChoose(() => ask(question), err.message);
         else if (!c.signal.aborted) toast(err.message, 'error');
       }
     } finally {
@@ -115,7 +118,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
   return <div className={s.ask}>
     <div className={s.thread} ref={thread}>
       {!messages.length && !busy && <div className={s.askIntro}>
-        <p>Ask anything about <strong>{game.title}</strong>. Claude answers from the rulebook and cites the page.</p>
+        <p>Ask anything about <strong>{game.title}</strong>. {ai.name} answers from the rulebook and cites the page.</p>
         <div className={s.starters}>
           {STARTERS.map(t => <button key={t} type="button" onClick={() => ask(t)} disabled={!rules}>{t}</button>)}
         </div>
@@ -125,7 +128,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
         : <div key={m.id} className={s.msgBot}>
           <Markdown text={m.text} />
           <div className={s.msgTools}>
-            <button type="button" disabled={saved.has(m.id)} onClick={async () => { await onSaveNote({ kind: 'tip', title: m.q || 'Tip', text: m.text, sourceId: m.id }); toast('Saved to your notes.'); }}>
+            <button type="button" disabled={saved.has(m.id)} onClick={async () => { await onSaveNote({ kind: 'tip', title: m.q || 'Tip', text: m.text, sourceId: m.id, by: m.by || 'Claude' }); toast('Saved to your notes.'); }}>
               {saved.has(m.id) ? <><BookmarkCheck size={14} />Saved</> : <><BookmarkPlus size={14} />Save to notes</>}
             </button>
             <button type="button" onClick={() => copy(m.text)}><Copy size={14} />Copy</button>

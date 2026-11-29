@@ -4,7 +4,8 @@
 // Builds live here, outside React, so they keep going while you browse the
 // library; views subscribe to follow along.
 import * as db from './db';
-import { run, NeedsPasscode, NeedsSetup } from './api';
+import { run, NeedsPasscode, NeedsSetup, NeedsKey } from './api';
+import { aiName } from './ai';
 import { extract } from './extract';
 import { scanArt, boardViews, parseJson } from './art';
 import { normalizeBoard, normalizeLesson, lessonToMarkdown } from './table';
@@ -191,7 +192,7 @@ async function build(entry, files) {
         const figures = await scanArt(id, { report: (stage, frac) => set({ stage, progress: 0.11 + 0.05 * frac }), onThink, signal });
         set({ figures, artDone: true }, true);
       } catch (err) {
-        if (signal.aborted || err instanceof NeedsPasscode || err instanceof NeedsSetup) throw err;
+        if (signal.aborted || err instanceof NeedsPasscode || err instanceof NeedsSetup || err instanceof NeedsKey) throw err;
         set({ artDone: true }, true);
       }
     }
@@ -209,8 +210,8 @@ async function build(entry, files) {
         },
       });
       let outline;
-      try { outline = JSON.parse(json.slice(json.indexOf('{'), json.lastIndexOf('}') + 1)); } catch { throw new Error("Claude's lesson plan came back garbled. Try again."); }
-      if (!Array.isArray(outline.lessons) || !outline.lessons.length) throw new Error("Claude couldn't find enough rules to plan lessons from.");
+      try { outline = JSON.parse(json.slice(json.indexOf('{'), json.lastIndexOf('}') + 1)); } catch { throw new Error(`${aiName()}'s lesson plan came back garbled. Try again.`); }
+      if (!Array.isArray(outline.lessons) || !outline.lessons.length) throw new Error(`${aiName()} couldn't find enough rules to plan lessons from.`);
       set({ ...metaFrom(outline), outline, plan: planFrom(outline), draftLessons: null, progress: 0.21 }, true);
     }
 
@@ -274,7 +275,7 @@ async function build(entry, files) {
   } catch (err) {
     if (signal.aborted) set({ status: 'paused', stage: 'Paused', current: null, thinking: '' }, true);
     else {
-      const errorKind = err instanceof NeedsPasscode ? 'passcode' : err instanceof NeedsSetup ? 'setup' : '';
+      const errorKind = err instanceof NeedsPasscode ? 'passcode' : err instanceof NeedsSetup ? 'setup' : err instanceof NeedsKey ? 'key' : '';
       set({ status: 'error', error: err.message || String(err), errorKind, current: null, thinking: '' }, true);
     }
   } finally {

@@ -156,7 +156,7 @@ function cover(game, kicker) {
 
 function noteContent(notes, accent) {
   return notes.flatMap((n, i) => [
-    { text: `${n.kind === 'tip' ? 'TIP FROM CLAUDE' : 'MY NOTE'}  ·  ${new Date(n.updatedAt || n.createdAt).toLocaleDateString()}`, style: 'label', margin: [0, i ? 14 : 0, 0, 3] },
+    { text: `${n.kind === 'tip' ? `TIP FROM ${(n.by || 'Claude').toUpperCase()}` : 'MY NOTE'}  ·  ${new Date(n.updatedAt || n.createdAt).toLocaleDateString()}`, style: 'label', margin: [0, i ? 14 : 0, 0, 3] },
     { text: clean(n.title || 'Untitled'), style: 'h2', margin: [0, 0, 0, 4] },
     ...blocks(parse(n.text), accent),
     i < notes.length - 1 ? { canvas: [{ type: 'line', x1: 0, y1: 0, x2: PAGE_W - 2 * MARGIN, y2: 0, lineWidth: 0.5, lineColor: '#d5d7e0' }], margin: [0, 8, 0, 0] } : null,
