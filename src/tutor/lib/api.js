@@ -1,6 +1,8 @@
-// Talks to /api/tutor. Each call streams the AI's reply in pieces; when the
-// server stops a reply to stay inside its time limit, this sends the text so
-// far back and the AI carries on, so callers just see one long stream.
+// Talks to Tabletop Tutor's server. `run` asks a question of /api/tutor: each
+// call streams the AI's reply in pieces; when the server stops a reply to stay
+// inside its time limit, this sends the text so far back and the AI carries on,
+// so callers just see one long stream. `call` is everything else: the library
+// and builds, under /api/tutor/.
 import { AIS, currentAi, keyFor } from './ai';
 
 const PASS_KEY = 'tabletop-tutor:passcode';
@@ -21,13 +23,61 @@ export function savePasscode(code) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Which AI to use goes in the headers: the passcode for Jared's Claude, or the visitor's own key
-function aiHeaders() {
+// Which AI to use goes in the headers: the passcode for Jared's Claude, or the
+// visitor's own key. Throws NeedsKey if that key is missing, unless `lenient`
+// (a build's start lets the server say so, on the game).
+export function aiHeaders(lenient) {
   const ai = currentAi();
   if (ai === 'jared') return { 'x-tutor-ai': ai, 'x-tutor-passcode': savedPasscode() };
   const key = keyFor(ai);
-  if (!key) throw new NeedsKey(`Add your ${AIS[ai].company} API key to use ${AIS[ai].label}.`);
+  if (!key && !lenient) throw new NeedsKey(`Add your ${AIS[ai].company} API key to use ${AIS[ai].label}.`);
   return { 'x-tutor-ai': ai, 'x-tutor-key': key };
+}
+
+// One request to the library or builds. Resolves to the JSON reply, or throws.
+export async function call(method, path, body, { headers, signal } = {}) {
+  let res;
+  try {
+    res = await fetch(`/api/tutor/${path}`, {
+      method,
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+      credentials: 'same-origin',
+    });
+  } catch (err) {
+    if (signal && signal.aborted) throw err;
+    throw Object.assign(new Error('Couldn’t reach the server. Check your connection.'), { retry: true });
+  }
+  let info = {};
+  try { info = await res.json(); } catch {}
+  if (res.ok) return info;
+  const message = info.message || `The server answered ${res.status}.`;
+  if (info.error === 'setup') throw new NeedsSetup(message);
+  if (res.status === 404) throw Object.assign(new Error(message), { missing: true });
+  throw Object.assign(new Error(message), { status: res.status, retry: res.status >= 500 || res.status === 429 });
+}
+
+// call(), tried again a few times when the connection drops (say the phone slept)
+export async function callHard(method, path, body, opts = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call(method, path, body, opts);
+    } catch (err) {
+      if (!err.retry || attempt >= 4 || (opts.signal && opts.signal.aborted)) throw err;
+      await whenAwake();
+      await sleep(1000 * (attempt + 1));
+    }
+  }
+}
+
+// Resolves once the page is visible again
+export function whenAwake() {
+  if (typeof document === 'undefined' || !document.hidden) return Promise.resolve();
+  return new Promise(resolve => {
+    const on = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', on); resolve(); } };
+    document.addEventListener('visibilitychange', on);
+  });
 }
 
 // One request. Resolves to 'done', 'cut' or 'max', or throws.

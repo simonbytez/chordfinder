@@ -2,21 +2,12 @@
 // an API key for the ones that run on your own account.
 import { useState } from 'react';
 import { Eye, EyeOff, Check } from 'lucide-react';
-import { AIS, currentAi, keyFor, saveAi } from '../lib/ai';
+import { AIS, currentAi, keyFor, keyProblem, saveAi } from '../lib/ai';
 import { Modal } from './ui';
 import s from '../../../styles/Tutor.module.css';
 
 // What the key field shows for Jared's Claude, whose key stays on the server
 const HIDDEN_KEY = '*'.repeat(32);
-
-function problemWith(ai, key) {
-  if (ai === 'jared') return '';
-  if (!key) return `Paste your ${AIS[ai].company} API key first.`;
-  if (!/^[\x21-\x7e]+$/.test(key)) return 'An API key is letters, numbers and dashes, with no spaces.';
-  if (ai === 'claude' && key.startsWith('sk-') && !key.startsWith('sk-ant-')) return 'That looks like an OpenAI key. Anthropic keys start with sk-ant-.';
-  if (ai === 'openai' && key.startsWith('sk-ant-')) return 'That’s an Anthropic key. Choose Your Claude for it, or paste an OpenAI key.';
-  return '';
-}
 
 // note: why it opened, if something needs fixing. onSaved: what to carry on with afterwards.
 export default function AiSettings({ note, onClose, onSaved }) {
@@ -29,7 +20,7 @@ export default function AiSettings({ note, onClose, onSaved }) {
 
   const pick = id => { setAi(id); setShow(false); setProblem(''); };
   const save = () => {
-    const trouble = problemWith(ai, own ? keys[ai].trim() : '');
+    const trouble = keyProblem(ai, own ? keys[ai].trim() : '');
     if (trouble) return setProblem(trouble);
     saveAi(ai, keys);
     onClose();
@@ -66,7 +57,7 @@ export default function AiSettings({ note, onClose, onSaved }) {
     {problem && <p className={s.aiProblem} role="alert">{problem}</p>}
     <p id="tutor-ai-key-help" className={s.aiHelp}>
       {own
-        ? <>Saved only in this browser, and used on your {info.company} account. Each request passes it through this site to {info.company} without keeping it. Get a key at <a href={info.keyUrl} target="_blank" rel="noreferrer">{info.keySite}</a>.</>
+        ? <>Saved in this browser, and used on your {info.company} account. While a tutorial builds, the server keeps it locked away so the build can finish with your phone asleep, then deletes it. Get a key at <a href={info.keyUrl} target="_blank" rel="noreferrer">{info.keySite}</a>.</>
         : <>Jared’s key stays on the server, so there’s nothing to paste.</>}
     </p>
   </Modal>;

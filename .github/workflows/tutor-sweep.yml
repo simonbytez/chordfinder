@@ -1,0 +1,35 @@
+# Tabletop Tutor's safety net. Tutorials build on the server as a chain of steps,
+# each calling the next; if a chain ever breaks (a deploy or a crash mid-step),
+# this restarts it, and calls off builds that haven't moved in hours.
+# Vercel Cron only runs once a day on the Hobby plan, and Actions minutes are free for public repos.
+#
+# Needs the repository secret CRON_SECRET, set to the same value as CRON_SECRET in the Vercel project.
+name: Tabletop Tutor sweep
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tutor-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Restart stalled builds
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://boomcat.me/api/tutor/sweep) || code=000
+          echo "sweep: HTTP $code $(head -c 300 out.json)"
+          case "$code" in
+            200) ;;
+            401) echo "::error::The sweep refused the call. The repo secret CRON_SECRET must be set and match CRON_SECRET in Vercel."; exit 1 ;;
+            *) echo "::warning::The sweep returned HTTP $code; the next run tries again." ;;
+          esac

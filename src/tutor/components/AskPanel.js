@@ -43,7 +43,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
   const thread = useRef(null);
   const box = useRef(null);
 
-  useEffect(() => { db.get('chats', game.id).then(c => setMessages(c?.messages || [])); }, [game.id]);
+  useEffect(() => { db.getChat(game.id).then(m => setMessages(m || [])).catch(() => {}); }, [game.id]);
   useEffect(() => {
     if (!draft) return;
     setInput(draft.text);
@@ -61,7 +61,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
     el.style.overflowY = full > 160 ? 'auto' : 'hidden';
   }, [input]);
 
-  const keep = list => db.put('chats', { id: game.id, messages: list }).catch(() => {});
+  const keep = list => db.putChat(game.id, list).catch(() => {});
   const saved = new Set(notes.map(n => n.sourceId).filter(Boolean));
 
   async function ask(text) {
@@ -79,7 +79,7 @@ export default function AskPanel({ game, rules, draft, notes, onSaveNote, onPass
     let partial = '';
     setBusy({ text: '', think: '' });
     try {
-      const answer = await run('ask', { rules, history, question }, {
+      const answer = await run('ask', { gameId: game.id, history, question }, {
         signal: c.signal,
         onText: (t, all) => { partial = all; setBusy(b => ({ ...b, text: all })); },
         onThink: t => setBusy(b => ({ ...b, think: (b.think + t).slice(-300) })),

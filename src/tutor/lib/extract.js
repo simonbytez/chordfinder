@@ -1,14 +1,10 @@
-// Turns uploaded rules into text, in the browser: PDFs through pdf.js, text
-// files as they are. Pages with no text layer (scans) and photos of pages are
-// sent to Claude to transcribe. Every page is marked [Page N] so lessons can
-// cite it. Pages with artwork are kept as images, for art.js to look through.
-import { run } from './api';
+// Reads uploaded rules in the browser: PDFs through pdf.js, text files as
+// they are. Pages with no text layer (scans) and photos of pages are kept as
+// images for the server to transcribe, and pages with artwork are kept as
+// images for it to look through (see src/tutor/server/build.js).
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
-// Keep each transcription request well under the host's 4.5 MB body limit
-const BATCH_BYTES = 3000000;
-const BATCH_PAGES = 4;
 const ART_WIDTH = 1500;
 const MAX_ART_PAGES = 30;
 
@@ -134,79 +130,44 @@ async function readImage(file) {
   }
 }
 
-// Reads every file and returns { text, sources }. `report(label, fraction)`
-// follows along; `onThink` gets Claude's thinking while it transcribes.
-export async function extract(files, { report, onThink, signal }) {
+// Reads every file. Returns { sources, scans, pictures }:
+//   sources   each file's text, page by page (blank where a page is a scan)
+//   scans     pages to transcribe: { source (its index), name, page, data, mediaType }
+//   pictures  pages worth looking through for the board and components: { source, page, data }
+// `report(label, fraction)` follows along.
+export async function extract(files, { report, signal }) {
   const sources = [];
-  const parts = [];
   const scans = [];
   const pictures = [];
 
   for (let f = 0; f < files.length; f++) {
     const file = files[f];
     const kind = kindOf(file);
-    const step = (label, frac) => report(label, (f + frac) / files.length * 0.6);
+    const step = (label, frac) => report(label, (f + frac) / files.length);
+    const index = sources.length;
     if (kind === 'pdf') {
       const pages = await readPdf(file, step);
-      const entry = { name: file.name, kind, pages: pages.length, scanned: 0, texts: pages.map(p => p.text) };
+      const entry = { name: file.name, kind, scanned: 0, texts: pages.map(p => p.text) };
       pages.forEach(p => {
-        if (p.image) { scans.push({ entry, page: p.n, ...p.image }); entry.scanned++; }
+        if (p.image) { scans.push({ source: index, name: file.name, page: p.n, ...p.image }); entry.scanned++; }
         if (p.full) pictures.push({ source: file.name, page: p.n, data: p.full });
       });
       sources.push(entry);
     } else if (kind === 'image') {
       step(`Opening ${file.name}`, 0.5);
-      const entry = { name: file.name, kind, pages: 1, scanned: 1, texts: [''] };
       const img = await readImage(file);
-      scans.push({ entry, page: 1, data: img.data, mediaType: img.mediaType });
+      scans.push({ source: index, name: file.name, page: 1, data: img.data, mediaType: img.mediaType });
       pictures.push({ source: file.name, page: 1, data: img.full });
-      sources.push(entry);
+      sources.push({ name: file.name, kind, scanned: 1, texts: [''] });
     } else if (kind === 'text') {
       step(`Reading ${file.name}`, 0.5);
-      sources.push({ name: file.name, kind, pages: 1, scanned: 0, texts: [cleanText(await file.text())] });
+      sources.push({ name: file.name, kind, scanned: 0, texts: [cleanText(await file.text())] });
     }
     if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
   }
 
-  // Transcribe scanned pages a few at a time, two requests at once
-  if (scans.length) {
-    const batches = [];
-    let batch = [], bytes = 0;
-    for (const s of scans) {
-      if (batch.length && (batch.length >= BATCH_PAGES || bytes + s.data.length > BATCH_BYTES)) { batches.push(batch); batch = []; bytes = 0; }
-      batch.push(s);
-      bytes += s.data.length;
-    }
-    if (batch.length) batches.push(batch);
-    let finished = 0;
-    report(`Transcribing ${scans.length} scanned page${scans.length === 1 ? '' : 's'}`, 0.6);
-    const work = async b => {
-      const text = await run('transcribe', {
-        pages: b.map(s => ({ data: s.data, mediaType: s.mediaType, page: s.page, source: s.entry.name })),
-      }, { onThink, signal });
-      // Split Claude's transcription back into its pages
-      const byPage = {};
-      let current = b[0].page;
-      for (const line of text.split('\n')) {
-        const m = line.match(/^\s*\[Page (\d+)\]\s*$/i);
-        if (m) { current = Number(m[1]); continue; }
-        (byPage[current] = byPage[current] || []).push(line);
-      }
-      for (const s of b) {
-        const t = (byPage[s.page] || []).join('\n').trim();
-        s.entry.texts[s.page - 1] = [s.entry.texts[s.page - 1], t].filter(Boolean).join('\n');
-      }
-      finished += b.length;
-      report(`Transcribing scanned pages: ${finished} of ${scans.length}`, 0.6 + 0.4 * finished / scans.length);
-    };
-    const queue = batches.slice();
-    await Promise.all([0, 1].map(async () => { while (queue.length) await work(queue.shift()); }));
+  if (!scans.length && sources.reduce((n, s) => n + s.texts.join('').replace(/\s/g, '').length, 0) < 200) {
+    throw new Error("There's hardly any text in those files. Try a different PDF, clearer photos, or paste the rules.");
   }
-
-  for (const s of sources) {
-    parts.push(`[Source: ${s.name}]`);
-    s.texts.forEach((t, i) => { if (s.kind !== 'text') parts.push(`[Page ${i + 1}]`); parts.push(t); });
-  }
-  const text = parts.join('\n').trim();
-  return { text, sources: sources.map(({ texts, ...rest }) => rest), pictures: pictures.slice(0, MAX_ART_PAGES) };
+  return { sources, scans, pictures: pictures.slice(0, MAX_ART_PAGES) };
 }

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import * as db from '../lib/db';
 import { subscribe, liveGame, settle, resume, stop, patchGame, rebuild } from '../lib/builder';
+import { BUILDING } from '../lib/plan';
 import { downloadTutorial, downloadNotes } from '../lib/pdf';
 import { savePasscode } from '../lib/api';
 import { useAi } from '../lib/ai';
@@ -27,14 +28,13 @@ import t from '../../../styles/Table.module.css';
 
 const WEIGHTS = ['', 'Light', 'Medium-light', 'Medium', 'Medium-heavy', 'Heavy'];
 const NO_FIGURES = [];
-const BUILDING = ['reading', 'planning', 'writing'];
 
+// The game, kept current from the server while it builds; false if it's not in the library
 function useGame(id) {
   const [game, setGame] = useState(() => liveGame(id));
   useEffect(() => {
     let alive = true;
-    const off = subscribe(id, g => { if (alive && g) setGame(g); });
-    if (!liveGame(id)) db.get('games', id).then(g => { if (alive) setGame(g ? settle(g) : false); });
+    const off = subscribe(id, g => { if (alive) setGame(g ? settle(g) : false); });
     return () => { alive = false; off(); };
   }, [id]);
   return game;
@@ -64,7 +64,7 @@ function BuildBar({ game, follow, onFollow, onPasscode, onChoose }) {
         {game.status === 'paused' && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><Play size={14} />Carry on</button>}
         {game.status === 'error' && game.errorKind === 'passcode' && <button type="button" className={s.btnSmallPrimary} onClick={() => onPasscode(() => resume(game.id))}><Lock size={14} />Passcode</button>}
         {game.status === 'error' && (game.errorKind === 'key' || game.errorKind === 'setup') && <button type="button" className={s.btnSmallPrimary} onClick={() => onChoose(() => resume(game.id), game.error)}><KeyRound size={14} />Choose the AI</button>}
-        {game.status === 'error' && !['passcode', 'setup', 'key'].includes(game.errorKind) && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><RotateCw size={14} />Try again</button>}
+        {game.status === 'error' && !['passcode', 'setup', 'key', 'upload'].includes(game.errorKind) && <button type="button" className={s.btnSmallPrimary} onClick={() => resume(game.id)}><RotateCw size={14} />Try again</button>}
       </span>
       <span className={s.buildPct}>{pct}%</span>
     </div>
@@ -191,7 +191,6 @@ function Course({ game, items, lessons, onPlay }) {
 export default function GameView({ id, playing, onPlay, onBack }) {
   const game = useGame(id);
   const [notes, setNotes] = useState([]);
-  const [rules, setRules] = useState(null);
   const [tab, setTab] = useState('ask');
   const [drawer, setDrawer] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -204,10 +203,14 @@ export default function GameView({ id, playing, onPlay, onBack }) {
   const [confirm, setConfirm] = useState(null);
   const [art, setArt] = useState({});
   const lastScroll = useRef(0);
-  const hasRules = !!game && game.status !== 'reading';
+  const hasRules = !!game && game.status !== 'reading' && game.errorKind !== 'upload';
 
   const figures = (game && game.figures) || NO_FIGURES;
-  useEffect(() => { loadArt(id).then(setArt); }, [id, figures]);
+  useEffect(() => {
+    let alive = true;
+    loadArt(id, figures.length).then(a => { if (alive) setArt(a); });
+    return () => { alive = false; };
+  }, [id, figures.length]);
   const rawBoard = game ? game.board || game.draftBoard : null;
   const board = useMemo(() => (rawBoard ? normalizeBoard(rawBoard, figures) : null), [rawBoard, figures]);
   const rawLessons = game ? game.lessons : null;
@@ -218,8 +221,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
   }, [board, rawLessons, figures]);
   const saveProgress = useCallback(p => { if (playing) patchGame(id, g => ({ ...g, study: { ...g.study, play: { ...g.study?.play, [playing]: p }, read: p.done ? { ...g.study?.read, [playing]: true } : g.study?.read } })); }, [id, playing]);
   const saveResult = useCallback((step, right) => { if (playing) patchGame(id, g => ({ ...g, study: { ...g.study, quiz: { ...g.study?.quiz, [`${playing}:${step}`]: { choice: 0, right } } } })); }, [id, playing]);
-  useEffect(() => { db.notesFor(id).then(list => setNotes(sortNotes(list))); }, [id]);
-  useEffect(() => { if (hasRules) db.get('rules', id).then(r => setRules(r ? r.text : '')); }, [id, hasRules]);
+  useEffect(() => { db.notesFor(id).then(list => setNotes(sortNotes(list))).catch(() => {}); }, [id]);
   const title = game ? game.title : '';
   useEffect(() => { if (title) document.title = `${title} · Tabletop Tutor`; }, [title]);
   useEffect(() => { window.scrollTo(0, 0); }, [id]);
@@ -270,12 +272,12 @@ export default function GameView({ id, playing, onPlay, onBack }) {
   const saveNote = useCallback(async note => {
     const now = Date.now();
     const n = { ...note, id: note.id || db.newId(), gameId: id, createdAt: note.createdAt || now, updatedAt: now };
-    await db.put('notes', n);
+    await db.putNote(n);
     setNotes(list => sortNotes([n, ...list.filter(x => x.id !== n.id)]));
     return n;
   }, [id]);
   const deleteNote = useCallback(async noteId => {
-    await db.remove('notes', noteId);
+    await db.removeNote(noteId);
     setNotes(list => list.filter(x => x.id !== noteId));
   }, []);
   const askPasscode = useCallback(retry => { setCode(''); setPasscode({ retry }); }, []);
@@ -320,9 +322,11 @@ export default function GameView({ id, playing, onPlay, onBack }) {
     } catch (err) { toast(err.message, 'error'); }
   };
   const exportGame = async () => {
-    const data = await db.exportGames([id]);
-    db.downloadFile(`${db.slug(game.title)}.tutor.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    toast('Saved a copy. Restore it from the library on any device.');
+    try {
+      const data = await db.exportGames([id]);
+      db.downloadFile(`${db.slug(game.title)}.tutor.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      toast('Saved a copy. Restore it from the library on any device.');
+    } catch (err) { toast(err.message, 'error'); }
   };
   const building = BUILDING.includes(game.status);
   // The rest can finish quietly while you're playing a lesson that's ready
@@ -383,7 +387,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
           <button type="button" className={`${s.iconBtn} ${s.drawerClose}`} onClick={() => setDrawer(false)} aria-label="Close"><X size={18} /></button>
         </div>
         <div className={s.tabBody} hidden={tab !== 'ask'}>
-          <AskPanel game={game} rules={rules} draft={draft} notes={notes} onSaveNote={saveNote} onPasscode={askPasscode} onChoose={chooseAi} />
+          <AskPanel game={game} rules={hasRules} draft={draft} notes={notes} onSaveNote={saveNote} onPasscode={askPasscode} onChoose={chooseAi} />
         </div>
         <div className={s.tabBody} hidden={tab !== 'notes'}>
           <NotesPanel game={game} notes={notes} onSave={saveNote} onDelete={deleteNote} onPdf={() => pdf('notes')} />
@@ -411,7 +415,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
 
     {confirm === 'delete' && <Modal title={`Delete ${game.title}?`} onClose={() => setConfirm(null)}
       footer={<><button type="button" className={s.btnGhost} onClick={() => setConfirm(null)}>Keep it</button>
-        <button type="button" className={s.btnDanger} onClick={async () => { stop(id); await db.deleteGame(id); toast(`Deleted ${game.title}.`); onBack(); }}><Trash2 size={16} />Delete</button></>}>
+        <button type="button" className={s.btnDanger} onClick={async () => { try { await db.deleteGame(id); toast(`Deleted ${game.title}.`); onBack(); } catch (err) { toast(err.message, 'error'); } }}><Trash2 size={16} />Delete</button></>}>
       <p>This removes the tutorial, your notes and the chat for this game from this browser.</p>
     </Modal>}
 

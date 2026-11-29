@@ -349,6 +349,7 @@
 
 .drop h2 {
   margin: 0;
+  text-wrap: balance;
   font-family: var(--display);
   font-size: 28px;
   font-weight: 750;
@@ -359,6 +360,71 @@
   max-width: 52ch;
   margin: 8px auto 0;
   color: var(--muted);
+}
+
+/* In place of the upload buttons until the AI has its key */
+.drop[data-setup] {
+  margin-top: 8px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--gold) 40%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 8%, transparent), rgba(255, 255, 255, 0.01));
+}
+
+.setupSteps {
+  display: grid;
+  gap: 6px;
+  max-width: 46ch;
+  margin: 18px auto 0;
+  padding-left: 1.4em;
+  color: var(--body);
+  text-align: left;
+}
+
+.setupSteps a,
+.drop .setupAlt button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.setupForm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 520px;
+  margin: 20px auto 0;
+}
+
+.setupForm input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  outline: 0;
+  background: var(--bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+}
+
+.setupForm input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.drop .setupProblem {
+  color: var(--bad);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.drop .setupNote {
+  font-size: 13.5px;
 }
 
 .dropActions {

@@ -1,130 +1,124 @@
-// Tabletop Tutor keeps everything in IndexedDB on this device:
-//   games  - one record per game: details, outline, the written sections, study progress
-//   rules  - the rulebook text for each game (kept apart because it's big)
-//   chats  - the Ask conversation for each game
-//   notes  - saved tips and the player's own notes, indexed by game
-//   art    - pictures cut from each game's rulebook (and its pages, until they're scanned)
-// IndexedDB survives clearing the browser's cache, and asking for persistent
-// storage keeps the browser from evicting it when space runs low. Clearing
-// "site data" still removes it, which is what the backup file is for.
-const DB_NAME = 'tabletop-tutor';
-const STORES = ['games', 'rules', 'chats', 'notes', 'art'];
+// Tabletop Tutor's library lives on the server (MongoDB), and belongs to this
+// device: an anonymous id the server keeps in a cookie. This is the page's way
+// in. Games that were kept in this browser before move over the first time the
+// page opens (moveOldLibrary).
+import { call, callHard } from './api';
+import { readOldLibrary } from './localdb';
+
 export const BACKUP_APP = 'tabletop-tutor';
+const MOVED = 'tabletop-tutor:moved-to-server';
+const g = id => `games/${encodeURIComponent(id)}`;
 
-let opening;
-
-function open() {
-  if (!opening) {
-    opening = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 2);
-      req.onupgradeneeded = e => {
-        const db = req.result;
-        if (e.oldVersion < 1) {
-          db.createObjectStore('games', { keyPath: 'id' });
-          db.createObjectStore('rules', { keyPath: 'id' });
-          db.createObjectStore('chats', { keyPath: 'id' });
-          db.createObjectStore('notes', { keyPath: 'id' }).createIndex('gameId', 'gameId');
-        }
-        if (e.oldVersion < 2) db.createObjectStore('art', { keyPath: 'id' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => { opening = null; reject(req.error); };
-      req.onblocked = () => reject(new Error('Close other Tabletop Tutor tabs and reload.'));
-    });
-  }
-  return opening;
+export async function listGames() {
+  return (await call('GET', 'games')).games;
 }
 
-function done(req) {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+// The game, or null if it hasn't changed since `since`. Throws { missing } if it's gone.
+export async function getGame(id, since) {
+  const r = await call('GET', `${g(id)}${since ? `?since=${since}` : ''}`);
+  return r.unchanged ? null : r.game;
 }
 
-async function store(name, mode = 'readonly') {
-  return (await open()).transaction(name, mode).objectStore(name);
+export async function createGame({ title, text }) {
+  return (await callHard('POST', 'games', { title, ...(text ? { text } : {}) })).game;
 }
 
-export async function get(name, key) {
-  return done((await store(name)).get(key));
+export async function saveStudy(id, study) {
+  await callHard('PATCH', g(id), { study });
 }
 
-export async function put(name, value) {
-  return done((await store(name, 'readwrite')).put(value));
-}
-
-export async function remove(name, key) {
-  return done((await store(name, 'readwrite')).delete(key));
-}
-
-export async function all(name) {
-  return done((await store(name)).getAll());
-}
-
-export async function notesFor(gameId) {
-  return done((await store('notes')).index('gameId').getAll(gameId));
+// The page couldn't read or upload the rules
+export async function markFailed(id, message) {
+  await callHard('PATCH', g(id), { failed: message });
 }
 
 export async function deleteGame(id) {
-  const db = await open();
-  const tx = db.transaction(STORES, 'readwrite');
-  tx.objectStore('games').delete(id);
-  tx.objectStore('rules').delete(id);
-  tx.objectStore('chats').delete(id);
-  tx.objectStore('art').delete(id);
-  const notes = tx.objectStore('notes');
-  const keys = await done(notes.index('gameId').getAllKeys(id));
-  keys.forEach(k => notes.delete(k));
-  return new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+  await call('DELETE', g(id));
 }
 
-export function newId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export async function uploadSources(id, sources, signal) {
+  await callHard('POST', `${g(id)}/sources`, { sources }, { signal });
 }
 
-// Asks the browser not to evict our data, and reports how much is used
-export async function protect() {
-  const s = typeof navigator !== 'undefined' && navigator.storage;
-  if (!s) return { persisted: false };
-  let persisted = false;
-  try { persisted = (await s.persisted?.()) || (await s.persist?.()) || false; } catch {}
-  let usage = 0;
-  try { usage = (await s.estimate?.())?.usage || 0; } catch {}
-  return { persisted, usage };
+export async function uploadPage(id, page, signal) {
+  await callHard('POST', `${g(id)}/page`, page, { signal });
+}
+
+// Starts the build on the server (or carries it on). Problems are recorded on the game.
+export async function startBuild(id, { fresh, headers }) {
+  await callHard('POST', `${g(id)}/start`, { fresh: !!fresh }, { headers });
+}
+
+export async function stopBuild(id) {
+  await callHard('POST', `${g(id)}/stop`, {});
+}
+
+export async function nudge(id) {
+  await call('POST', `${g(id)}/nudge`, {});
+}
+
+// The figures cut from the rulebook, as { id: data URL }
+export async function getArt(id) {
+  const { art } = await call('GET', `${g(id)}/art`);
+  const map = {};
+  for (const [fig, data] of Object.entries(art || {})) map[fig] = `data:image/jpeg;base64,${data}`;
+  return map;
+}
+
+export async function getChat(id) {
+  return (await call('GET', `${g(id)}/chat`)).messages;
+}
+
+export async function putChat(id, messages) {
+  await callHard('PUT', `${g(id)}/chat`, { messages });
+}
+
+export async function notesFor(id) {
+  return (await call('GET', `${g(id)}/notes`)).notes;
+}
+
+export async function putNote(note) {
+  await callHard('PUT', `notes/${encodeURIComponent(note.id)}`, { note });
+}
+
+export async function removeNote(noteId) {
+  await callHard('DELETE', `notes/${encodeURIComponent(noteId)}`);
 }
 
 // A backup holds whole games: details, rulebook, pictures, chat and notes
 export async function exportGames(ids) {
-  const games = (await all('games')).filter(g => !ids || ids.includes(g.id));
-  const out = [];
-  for (const game of games) {
-    out.push({
-      game,
-      rules: (await get('rules', game.id))?.text || '',
-      chat: (await get('chats', game.id))?.messages || [],
-      notes: await notesFor(game.id),
-      art: (await get('art', game.id))?.figures || [],
-    });
-  }
-  return { app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(), games: out };
+  const list = ids || (await listGames()).map(x => x.id);
+  const games = [];
+  for (const id of list) games.push(await call('GET', `${g(id)}/export`));
+  return { app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(), games };
 }
 
-export async function importGames(data) {
-  if (!data || data.app !== BACKUP_APP || !Array.isArray(data.games)) throw new Error("That file isn't a Tabletop Tutor backup.");
+// Adds the games in a backup to this device's library. Returns how many.
+export async function importGames(data, onProgress) {
+  if (!data || !Array.isArray(data.games) || (data.app && data.app !== BACKUP_APP)) throw new Error("That file isn't a Tabletop Tutor backup.");
   let count = 0;
   for (const { game, rules, chat, notes, art } of data.games) {
     if (!game || !game.id) continue;
-    // An unfinished build can't pick up where it left off on another device's files
-    const fixed = ['reading', 'planning', 'writing'].includes(game.status) ? { ...game, status: 'paused' } : game;
-    await put('games', fixed);
-    if (rules) await put('rules', { id: game.id, text: rules });
-    await put('chats', { id: game.id, messages: chat || [] });
-    if (art && art.length) await put('art', { id: game.id, figures: art, pages: [] });
-    for (const note of notes || []) if (note && note.id) await put('notes', { ...note, gameId: game.id });
+    const { id } = await callHard('POST', 'import', { game, rules, chat, notes });
+    for (const f of art || []) await callHard('POST', `${g(id)}/figure`, f).catch(() => {});
     count++;
+    if (onProgress) onProgress(count, data.games.length);
   }
   return count;
+}
+
+// Moves the games this browser kept before the library moved to the server, once.
+// Returns how many moved. The old copies stay where they were, untouched.
+export async function moveOldLibrary() {
+  try { if (localStorage.getItem(MOVED)) return 0; } catch { return 0; }
+  const data = await readOldLibrary();
+  const n = data.games.length ? await importGames({ app: BACKUP_APP, ...data }) : 0;
+  try { localStorage.setItem(MOVED, new Date().toISOString()); } catch {}
+  return n;
+}
+
+export function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
 export function downloadFile(name, blob) {

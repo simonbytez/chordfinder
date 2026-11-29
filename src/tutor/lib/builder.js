@@ -1,44 +1,73 @@
-// Builds a tutorial: reads the rules, finds the rulebook's pictures, has Claude
-// plan the lessons and design the table, then writes each lesson as a scene to
-// play and the rest as text, saving as it goes so an interrupted build can resume.
-// Builds live here, outside React, so they keep going while you browse the
-// library; views subscribe to follow along.
+// Starts tutorials and follows them as they build. The build itself runs on
+// the server (src/tutor/server/build.js), so it carries on with the phone
+// asleep or the tab closed. This page only reads the rulebook, which needs a
+// browser, uploads what it found, and then watches the game fill in by asking
+// the server for it every second or so while it builds.
 import * as db from './db';
-import { run, NeedsPasscode, NeedsSetup, NeedsKey } from './api';
-import { aiName } from './ai';
+import { aiHeaders } from './api';
 import { extract } from './extract';
-import { scanArt, boardViews, parseJson } from './art';
-import { normalizeBoard, normalizeLesson, lessonToMarkdown } from './table';
+import { BUILDING } from './plan';
+import { toast } from '../components/ui';
 
-const live = new Map();          // game id -> { game, ctrl, saveAt }
-const watchers = new Map();      // game id -> Set of callbacks
-const everyone = new Set();      // callbacks for any change (the library)
-const SAVE_EVERY = 2500;
+const local = new Map();          // id -> { game, ctrl } while this page reads and uploads a game's rules
+const cache = new Map();          // id -> the latest copy of each game
+const watchers = new Map();       // id -> Set of callbacks
+const pollers = new Map();        // id -> { timer, busy, changedAt, nudgedAt }
+const pendingStudy = new Map();   // id -> study progress on its way to the server
+const libraryFns = new Set();     // the library's callbacks
+let libraryList = null;
+let libraryTimer = null;
 
-// Rough length of a finished section, for the progress bar
-const EXPECTED = { overview: 5000, lesson: 9000, reference: 4000, teach: 4500 };
-const START = 0.3;   // the share of the bar used up by the time lessons are being written
+const FAST = 1200;       // while a game builds
+const SLOW = 30000;      // once it's done
+const HIDDEN = 15000;    // while the page can't be seen
+const QUIET = 60000;     // a build that hasn't changed in this long may need a nudge
 
+export function liveGame(id) {
+  return local.get(id)?.game || cache.get(id) || null;
+}
+
+// Follows one game; `fn` gets each new copy, or false if it's not in the library
 export function subscribe(id, fn) {
   if (!watchers.has(id)) watchers.set(id, new Set());
   watchers.get(id).add(fn);
-  return () => watchers.get(id).delete(fn);
+  const known = liveGame(id);
+  if (known) fn(known);
+  if (!pollers.has(id)) {
+    pollers.set(id, { timer: 0, busy: false, changedAt: Date.now(), nudgedAt: 0, first: true });
+    poll(id);
+  }
+  return () => {
+    const set = watchers.get(id);
+    set.delete(fn);
+    if (!set.size) {
+      watchers.delete(id);
+      clearTimeout(pollers.get(id)?.timer);
+      pollers.delete(id);
+    }
+  };
 }
 
-export function subscribeAll(fn) {
-  everyone.add(fn);
-  return () => everyone.delete(fn);
+// Follows the whole library; `fn(list, error)` gets each new list
+export function watchLibrary(fn) {
+  libraryFns.add(fn);
+  if (libraryList) fn(mergedLibrary());
+  if (libraryFns.size === 1) pollLibrary();
+  return () => {
+    libraryFns.delete(fn);
+    if (!libraryFns.size) { clearTimeout(libraryTimer); libraryTimer = null; }
+  };
 }
 
-export function liveGame(id) {
-  return live.get(id)?.game || null;
+export function refreshLibrary() {
+  if (libraryFns.size) pollLibrary();
 }
 
-export function isBuilding(id) {
-  return live.has(id);
+function deliver(id, game) {
+  (watchers.get(id) || []).forEach(fn => fn(game));
 }
 
-// Batches updates to one per animation frame, however fast text streams in
+// Batches updates to one per animation frame, however fast they come
 let queued = new Map();
 let frame = 0;
 function notify(game) {
@@ -48,61 +77,98 @@ function notify(game) {
     frame = 0;
     const games = queued;
     queued = new Map();
-    games.forEach((g, gid) => (watchers.get(gid) || []).forEach(fn => fn(g)));
-    everyone.forEach(fn => fn());
+    games.forEach((g, id) => deliver(id, g));
+    if (libraryFns.size) emitLibrary();
   });
 }
 
-function planFrom(outline) {
-  const lessons = outline.lessons || [];
-  return [
-    { key: 'overview', kind: 'overview', title: 'Before you play', summary: 'What the game is, what is in the box, and how to set it up.' },
-    ...lessons.map((l, i) => ({ key: `lesson-${i + 1}`, kind: 'lesson', title: l.title, summary: l.summary, covers: l.covers, index: i + 1, total: lessons.length })),
-    { key: 'reference', kind: 'reference', title: 'Quick reference', summary: 'The turn, the key numbers and the glossary on one page.' },
-    { key: 'teach', kind: 'teach', title: 'Teach it to your group', summary: 'A five-minute teach, first-game tips and the rules people forget.' },
-  ];
+function put(game) {
+  const study = pendingStudy.get(game.id);
+  const next = study ? { ...game, study } : game;
+  cache.set(game.id, next);
+  notify(next);
 }
 
-// Reads whatever JSON has arrived so far, closing any open strings and brackets
-export function partialJson(s) {
-  let stack = [], inStr = false, esc = false, lastSafe = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === '\\') esc = true;
-      else if (c === '"') inStr = false;
-      continue;
-    }
-    if (c === '"') inStr = true;
-    else if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']');
-    else if (c === '}' || c === ']') stack.pop();
-    if (c === ',' || c === '{' || c === '[') lastSafe = i;
-  }
-  const close = st => st.slice().reverse().join('');
-  try { return JSON.parse(s + (inStr ? '"' : '') + close(stack)); } catch {}
-  // Otherwise cut back to the last complete value and close from there
-  const cut = s.slice(0, lastSafe + 1).replace(/,\s*$/, '');
-  const st = [];
-  let q = false, e = false;
-  for (const c of cut) {
-    if (q) { if (e) e = false; else if (c === '\\') e = true; else if (c === '"') q = false; continue; }
-    if (c === '"') q = true; else if (c === '{' || c === '[') st.push(c === '{' ? '}' : ']'); else if (c === '}' || c === ']') st.pop();
-  }
-  try { return JSON.parse(cut + close(st)); } catch { return null; }
+function poll(id) {
+  const p = pollers.get(id);
+  if (!p || p.busy) return;
+  clearTimeout(p.timer);
+  p.busy = true;
+  const since = cache.get(id)?.updatedAt || 0;
+  db.getGame(id, local.has(id) ? 0 : since)
+    .then(game => {
+      if (game) {
+        p.changedAt = Date.now();
+        // While this page reads the rules, its own copy says more than the server's
+        if (!local.has(id)) put(game);
+      }
+      maybeNudge(id, p);
+    })
+    .catch(err => {
+      if (err.missing) { cache.delete(id); deliver(id, false); }
+    })
+    .finally(() => {
+      p.busy = false;
+      p.first = false;
+      schedule(id);
+    });
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
+function schedule(id) {
+  const p = pollers.get(id);
+  if (!p) return;
+  const g = cache.get(id);
+  const active = !g || BUILDING.includes(g.status) || local.has(id);
+  p.timer = setTimeout(() => poll(id), document.hidden ? HIDDEN : active ? FAST : SLOW);
+}
 
-function metaFrom(o) {
-  const meta = {};
-  if (typeof o.title === 'string' && o.title) meta.title = o.title;
-  if (typeof o.tagline === 'string') meta.tagline = o.tagline;
-  if (typeof o.emoji === 'string') meta.emoji = o.emoji;
-  if (HEX.test(o.color || '')) meta.color = o.color;
-  ['players', 'playTime', 'age', 'pitch', 'goal'].forEach(k => { if (typeof o[k] === 'string') meta[k] = o[k]; });
-  if (Number.isFinite(o.weight)) meta.weight = Math.max(1, Math.min(5, Math.round(o.weight)));
-  return meta;
+// A build whose steps stopped calling each other gets started again. The server
+// only does it if no step is running, so asking is harmless.
+function maybeNudge(id, p) {
+  const g = cache.get(id);
+  if (!g || !BUILDING.includes(g.status) || !g.started || local.has(id)) return;
+  const now = Date.now();
+  if ((p.first || now - p.changedAt > QUIET) && now - p.nudgedAt > 30000) {
+    p.nudgedAt = now;
+    db.nudge(id).catch(() => {});
+  }
+}
+
+async function pollLibrary() {
+  clearTimeout(libraryTimer);
+  try {
+    libraryList = await db.listGames();
+    emitLibrary();
+  } catch (err) {
+    libraryFns.forEach(fn => fn(libraryList ? mergedLibrary() : null, err));
+  }
+  if (!libraryFns.size) return;
+  const active = local.size > 0 || (libraryList || []).some(g => BUILDING.includes(g.status));
+  libraryTimer = setTimeout(pollLibrary, document.hidden ? HIDDEN : active ? 3000 : SLOW);
+}
+
+function mergedLibrary() {
+  const list = (libraryList || []).map(g => {
+    const mine = local.get(g.id)?.game;
+    const full = cache.get(g.id);
+    return settle(mine || (full && (full.updatedAt || 0) >= (g.updatedAt || 0) ? full : g));
+  });
+  for (const [id, e] of local) if (!list.some(g => g.id === id)) list.push(e.game);
+  return list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+function emitLibrary() {
+  const list = mergedLibrary();
+  libraryFns.forEach(fn => fn(list));
+}
+
+// Coming back to the page (say the phone woke up): catch up straight away
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    pollers.forEach((p, id) => poll(id));
+    if (libraryFns.size) pollLibrary();
+  });
 }
 
 function nameFromFiles(files) {
@@ -111,235 +177,121 @@ function nameFromFiles(files) {
   return name ? name.replace(/\b[a-z]/g, c => c.toUpperCase()) : 'New game';
 }
 
+// Keeps the screen on while this page reads the rules, where that's possible
+async function wakeLock() {
+  try { return await navigator.wakeLock?.request('screen'); } catch { return null; }
+}
+
 // Starts a tutorial from files or pasted text. Returns the new game's id.
 export async function startNew({ files = [], text = '', name = '' }) {
-  const now = Date.now();
-  const game = {
-    id: db.newId(), createdAt: now, updatedAt: now,
-    title: name || nameFromFiles(files), tagline: '', emoji: '', color: '',
-    status: 'reading', stage: 'Opening the rules', progress: 0.01,
-    sources: [], outline: null, plan: [], sections: {}, done: {}, figures: [], board: null, lessons: {},
-    study: { read: {}, quiz: {} },
-  };
-  await db.put('games', game);
+  const game = await db.createGame({ title: name || nameFromFiles(files), text });
+  cache.set(game.id, game);
   if (text) {
-    await db.put('rules', { id: game.id, text: `[Source: Pasted rules]\n${text.trim()}` });
-    game.sources = [{ name: 'Pasted rules', kind: 'text', pages: 1, scanned: 0 }];
+    await begin(game.id);
+    return game.id;
   }
-  go(game, files);
+  const entry = { game, ctrl: new AbortController() };
+  local.set(game.id, entry);
+  notify(game);
+  readRules(entry, files);
   return game.id;
 }
 
-export async function resume(id) {
-  if (live.has(id)) return;
-  const game = await db.get('games', id);
-  if (game) go(game, []);
-}
-
-export function stop(id) {
-  live.get(id)?.ctrl.abort();
-}
-
-function go(game, files) {
-  const entry = { game, ctrl: new AbortController(), saveAt: 0 };
-  live.set(game.id, entry);
-  notify(game);
-  build(entry, files);
-}
-
-async function build(entry, files) {
+// Reads the files here and uploads what's in them, then hands the build to the server
+async function readRules(entry, files) {
+  const { id } = entry.game;
   const { signal } = entry.ctrl;
-  const id = entry.game.id;
-  const set = (patch, save) => {
-    entry.game = { ...entry.game, ...patch, updatedAt: Date.now() };
-    notify(entry.game);
-    if (save || Date.now() - entry.saveAt > SAVE_EVERY) {
-      entry.saveAt = Date.now();
-      db.put('games', entry.game).catch(() => {});
-    }
-  };
-  const think = { text: '' };
-  const onThink = t => {
-    // Keep the tail of Claude's thinking for the ticker under the progress bar
-    think.text = (think.text + t).slice(-400);
-    set({ thinking: think.text });
-  };
-
+  const set = patch => { entry.game = { ...entry.game, ...patch }; notify(entry.game); };
+  const lock = await wakeLock();
   try {
-    // 1. Read the rules
-    let rules = (await db.get('rules', id))?.text;
-    if (!rules) {
-      if (!files.length) throw new Error('The rulebook for this game is missing. Upload it again to rebuild.');
-      set({ status: 'reading', stage: 'Opening the rules', progress: 0.01 }, true);
-      const { text, sources, pictures } = await extract(files, {
-        report: (stage, frac) => set({ stage, progress: 0.01 + 0.1 * frac }),
-        onThink, signal,
-      });
-      if (text.replace(/\[(Source|Page)[^\]]*\]/g, '').replace(/\s/g, '').length < 200) {
-        throw new Error("There's hardly any text in those files. Try a different PDF, clearer photos, or paste the rules.");
-      }
-      rules = text;
-      await db.put('rules', { id, text });
-      if (pictures.length) await db.put('art', { id, figures: [], pages: pictures });
-      set({ sources }, true);
+    set({ status: 'reading', stage: 'Opening the rules', progress: 0.01 });
+    const { sources, scans, pictures } = await extract(files, { report: (stage, frac) => set({ stage, progress: 0.01 + 0.06 * frac }), signal });
+    const total = scans.length + pictures.length + 1;
+    let sent = 0;
+    const tick = stage => set({ stage, progress: 0.07 + 0.04 * (++sent / total) });
+    set({ stage: 'Saving the rules' });
+    await db.uploadSources(id, sources, signal);
+    tick('Saving the rules');
+    for (let i = 0; i < scans.length; i++) {
+      const s = scans[i];
+      await db.uploadPage(id, { kind: 'scan', order: i, page: s.page, source: s.source, name: s.name, mediaType: s.mediaType, data: s.data }, signal);
+      tick(`Saving the scanned pages: ${i + 1} of ${scans.length}`);
     }
-
-    // Find the board, cards and components in the rulebook's pictures. A tutorial
-    // can do without them, so a problem here doesn't stop the build.
-    if (!entry.game.artDone) {
-      set({ status: 'reading', stage: 'Looking through the rulebook’s pictures', progress: 0.11, thinking: '' }, true);
-      try {
-        const figures = await scanArt(id, { report: (stage, frac) => set({ stage, progress: 0.11 + 0.05 * frac }), onThink, signal });
-        set({ figures, artDone: true }, true);
-      } catch (err) {
-        if (signal.aborted || err instanceof NeedsPasscode || err instanceof NeedsSetup || err instanceof NeedsKey) throw err;
-        set({ artDone: true }, true);
-      }
+    for (let i = 0; i < pictures.length; i++) {
+      const p = pictures[i];
+      await db.uploadPage(id, { kind: 'page', order: i, page: p.page, source: p.source, name: p.source, mediaType: 'image/jpeg', data: p.data }, signal);
+      tick(`Saving the rulebook’s pictures: ${i + 1} of ${pictures.length}`);
     }
-
-    // 2. Plan the lessons
-    if (!entry.game.outline) {
-      set({ status: 'planning', stage: 'Reading the rulebook and planning your lessons', progress: 0.16, thinking: '' }, true);
-      const json = await run('outline', { rules }, {
-        signal, onThink,
-        onText: (t, all) => {
-          const o = partialJson(all.slice(all.indexOf('{')));
-          if (!o) return;
-          const lessons = Array.isArray(o.lessons) ? o.lessons.filter(l => l && l.title) : [];
-          set({ ...metaFrom(o), draftLessons: lessons.map(l => l.title), progress: 0.16 + Math.min(0.05, all.length / 40000) });
-        },
-      });
-      let outline;
-      try { outline = JSON.parse(json.slice(json.indexOf('{'), json.lastIndexOf('}') + 1)); } catch { throw new Error(`${aiName()}'s lesson plan came back garbled. Try again.`); }
-      if (!Array.isArray(outline.lessons) || !outline.lessons.length) throw new Error(`${aiName()} couldn't find enough rules to plan lessons from.`);
-      set({ ...metaFrom(outline), outline, plan: planFrom(outline), draftLessons: null, progress: 0.21 }, true);
-    }
-
-    const { plan, outline } = entry.game;
-    const slim = { title: outline.title, lessons: outline.lessons.map(l => ({ title: l.title, summary: l.summary })) };
-    const figures = entry.game.figures || [];
-
-    // 3. Design the table, drawing it as it arrives
-    if (!entry.game.board && !entry.game.noBoard) {
-      set({ status: 'planning', stage: 'Setting up the table', progress: 0.22, thinking: '' }, true);
-      think.text = '';
-      const views = await boardViews(id, figures);
-      let board = null;
-      for (let attempt = 0; attempt < 2 && !board; attempt++) {
-        const json = await run('board', { rules, outline: slim, figures, views }, {
-          signal, onThink,
-          onText: (t, all) => {
-            const o = partialJson(all.slice(Math.max(0, all.indexOf('{'))));
-            if (o) set({ draftBoard: o, progress: 0.22 + Math.min(0.07, all.length / 200000) });
-          },
-        });
-        try {
-          const raw = parseJson(json);
-          if (normalizeBoard(raw, figures).spaces.length) board = raw;
-        } catch {}
-      }
-      // Without a table the lessons are written as text instead
-      set(board ? { board, draftBoard: null, progress: START } : { noBoard: true, draftBoard: null, progress: START }, true);
-    }
-
-    // 4. Write each section
-    const table = entry.game.board ? normalizeBoard(entry.game.board, figures) : null;
-    for (let i = 0; i < plan.length; i++) {
-      const item = plan[i];
-      if (entry.game.done[item.key]) continue;
-      const label = item.kind === 'lesson' ? `Writing lesson ${item.index} of ${item.total}: ${item.title}` : `Writing ${item.title.toLowerCase()}`;
-      const base = START + (1 - START) * i / plan.length;
-      set({ status: 'writing', stage: label, current: item.key, thinking: '', progress: base, sections: { ...entry.game.sections, [item.key]: '' } }, true);
-      think.text = '';
-      const share = (1 - START) / plan.length;
-      const onProgress = all => base + share * Math.min(0.95, all.length / (EXPECTED[item.kind] || 5000));
-      if (item.kind === 'lesson' && table) {
-        const raw = await writeLesson(item, { rules, slim, figures, table, entry, signal, onThink, onProgress, set });
-        if (raw) {
-          const lesson = normalizeLesson(raw, table, figures);
-          set({ lessons: { ...entry.game.lessons, [item.key]: raw }, lessonDraft: null, sections: { ...entry.game.sections, [item.key]: lessonToMarkdown(lesson) }, done: { ...entry.game.done, [item.key]: true } }, true);
-          continue;
-        }
-        set({ lessonDraft: null });
-      }
-      const text = await run('section', { rules, outline: slim, section: item, figures }, {
-        signal, onThink,
-        onText: (t, all) => set({
-          sections: { ...entry.game.sections, [item.key]: all },
-          progress: onProgress(all),
-        }),
-      });
-      set({ sections: { ...entry.game.sections, [item.key]: text.trim() }, done: { ...entry.game.done, [item.key]: true } }, true);
-    }
-    set({ status: 'ready', stage: 'Ready', current: null, thinking: '', progress: 1, error: null }, true);
+    local.delete(id);
+    await begin(id);
   } catch (err) {
-    if (signal.aborted) set({ status: 'paused', stage: 'Paused', current: null, thinking: '' }, true);
-    else {
-      const errorKind = err instanceof NeedsPasscode ? 'passcode' : err instanceof NeedsSetup ? 'setup' : err instanceof NeedsKey ? 'key' : '';
-      set({ status: 'error', error: err.message || String(err), errorKind, current: null, thinking: '' }, true);
-    }
+    local.delete(id);
+    if (signal.aborted) await db.stopBuild(id).catch(() => {});
+    else await db.markFailed(id, err.message || 'The rules couldn’t be read.').catch(() => {});
+    refresh(id);
   } finally {
-    await db.put('games', entry.game).catch(() => {});
-    live.delete(id);
-    notify(entry.game);
+    if (lock) lock.release().catch(() => {});
   }
 }
 
-// Trims the table to what a lesson's writer needs
-function tableBrief(board) {
-  const { regions, links, ...brief } = board;
-  return brief;
+// Hands a game to the server to build. Any problem (no key, the passcode) is
+// recorded on the game, where its page shows what to do.
+async function begin(id, fresh) {
+  try {
+    await db.startBuild(id, { fresh, headers: aiHeaders(true) });
+  } catch (err) {
+    if (!(err.status >= 400 && err.status < 500)) toast(err.message, 'error');
+  }
+  refresh(id);
 }
 
-// One lesson as a scene to play. Returns its data, or null if Claude couldn't
-// produce a usable one (the lesson is then written as text).
-async function writeLesson(item, { rules, slim, figures, table, entry, signal, onThink, onProgress, set }) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const json = await run('lesson', { rules, outline: slim, board: tableBrief(entry.game.board), figures, section: item }, {
-      signal, onThink,
-      onText: (t, all) => {
-        const o = partialJson(all.slice(Math.max(0, all.indexOf('{'))));
-        const titles = o && Array.isArray(o.steps) ? o.steps.map(st => st && st.title).filter(Boolean) : [];
-        set({ lessonDraft: { key: item.key, titles }, progress: onProgress(all) });
-      },
-    });
-    try {
-      const raw = parseJson(json);
-      if (normalizeLesson(raw, table, figures).steps.length >= 3) return raw;
-    } catch {}
-  }
-  return null;
+function refresh(id) {
+  if (pollers.has(id)) poll(id);
+  else db.getGame(id).then(g => g && put(g)).catch(() => {});
+  refreshLibrary();
 }
 
-// Changes a game whether or not it's mid-build, so study progress made while
-// a build runs isn't overwritten by the build's next save
-export async function patchGame(id, change) {
-  const entry = live.get(id);
-  if (entry) {
-    entry.game = change(entry.game);
-    notify(entry.game);
-    await db.put('games', entry.game);
-    return entry.game;
-  }
-  const game = await db.get('games', id);
-  if (!game) return null;
-  const next = change(settle(game));
-  await db.put('games', next);
-  notify(next);
-  return next;
+export function resume(id) {
+  return begin(id);
 }
 
 // Starts the outline and lessons over from the saved rulebook
-export async function rebuild(id) {
-  await patchGame(id, g => ({
-    ...g, outline: null, plan: [], sections: {}, done: {}, draftLessons: null, board: null, draftBoard: null, noBoard: false, lessons: {}, lessonDraft: null,
-    status: 'planning', stage: 'Starting over', progress: 0.16, error: null, study: { read: {}, quiz: {}, play: {} },
-  }));
-  return resume(id);
+export function rebuild(id) {
+  return begin(id, true);
 }
 
-// A build that was running when the tab closed shows as paused
+export async function stop(id) {
+  const entry = local.get(id);
+  if (entry) { entry.ctrl.abort(); return; }
+  const g = cache.get(id);
+  if (g && BUILDING.includes(g.status)) put({ ...g, stage: 'Pausing…' });
+  await db.stopBuild(id).catch(err => toast(err.message, 'error'));
+  refresh(id);
+}
+
+// Changes a game's study progress (the only part of a game the page changes)
+export async function patchGame(id, change) {
+  const current = liveGame(id);
+  if (!current) return null;
+  const next = change(current);
+  pendingStudy.set(id, next.study);
+  const entry = local.get(id);
+  if (entry) entry.game = next;
+  put(next);
+  try {
+    await db.saveStudy(id, next.study);
+  } catch (err) {
+    toast(`Couldn’t save your progress: ${err.message}`, 'error');
+  } finally {
+    if (pendingStudy.get(id) === next.study) pendingStudy.delete(id);
+  }
+  return next;
+}
+
+// A game whose rules never finished uploading (the tab closed while reading them)
 export function settle(game) {
-  if (game && !live.has(game.id) && ['reading', 'planning', 'writing'].includes(game.status)) return { ...game, status: 'paused', stage: 'Paused' };
+  if (game && game.status === 'reading' && !game.started && !local.has(game.id) && Date.now() - (game.updatedAt || 0) > 120000) {
+    return { ...game, status: 'error', errorKind: 'upload', error: 'The rules didn’t finish uploading. Delete this game and add the rules again.' };
+  }
   return game;
 }
