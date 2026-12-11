@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Frets, Congas, Counts, Keys, Steps, Scroll, Bones, Board, Meeple, Reel, Beam, Temple, Notebook } from '../src/home/components/Covers';
+import { Frets, Congas, Counts, Keys, Steps, Scroll, Bones, Board, Meeple, Reel, Beam, Temple, Notebook, Rig } from '../src/home/components/Covers';
 import styles from '../styles/Home.module.css';
 
 // Everything on the site, as cards. Add a product here to give it a card.
@@ -26,6 +26,8 @@ const PRODUCTS = [
     blurb: "Drop in any board game's rulebook and Claude sets up the game and teaches it by playing, move by move, on a real board. Ask it anything and keep notes." },
   { href: '/flashlights', app: true, name: 'LumenPulse', kind: 'gear', tag: 'Flashlights', color: '#16233b', Cover: Beam,
     blurb: 'New flashlight releases, restocks and price drops from enthusiast stores, plus a spec database to filter by emitter, tint and battery. Alerts go to your phone.' },
+  { href: '/cdl', app: true, name: 'Rig Ready', kind: 'family', tag: 'For a friend', color: '#0f6b4a', Cover: Rig,
+    blurb: 'Everything for the Class A CDL: lessons, quizzes, full practice tests, flashcards, a pre-trip trainer and an air brake check simulator.' },
   { href: '/movies', name: 'Reel', kind: 'family', tag: 'For Luke', color: '#6b1626', Cover: Reel,
     blurb: 'Luke’s own movie library. Drop in a movie and it’s ready to stream, with its poster, cast and a spot on the right shelf.' },
   { href: '/republic-of-rome', file: true, name: 'Republic of Rome', kind: 'family', tag: 'For Ammon', color: '#5b3a8c', Cover: Temple,

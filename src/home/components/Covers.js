@@ -261,3 +261,29 @@ export function Scroll() {
     </g>
   </Canvas>;
 }
+
+// A semi rolling toward its exit: the CDL
+export function Rig() {
+  const SIGN = '#0a4f36';
+  return <Canvas>
+    <rect x="0" y="132" width="320" height="40" fill={INK} />
+    {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <rect key={i} x={6 + i * 42} y="150" width="22" height="4" rx="2" fill={GOLD} />)}
+    {[82, 94, 106].map((y, i) => <line key={y} x1={4 + i * 4} y1={y} x2={22} y2={y} stroke={CREAM} strokeWidth="3" strokeLinecap="round" opacity=".45" />)}
+    <line x1="236" y1="74" x2="236" y2="132" stroke={CREAM} strokeWidth="4" opacity=".55" />
+    <line x1="288" y1="74" x2="288" y2="132" stroke={CREAM} strokeWidth="4" opacity=".55" />
+    <rect x="240" y="12" width="44" height="17" rx="3" fill={SIGN} stroke={CREAM} strokeWidth="2.5" />
+    <text x="262" y="25" textAnchor="middle" fontSize="10" fontWeight="800" fill={CREAM}>EXIT</text>
+    <rect x="216" y="27" width="92" height="50" rx="6" fill={SIGN} stroke={CREAM} strokeWidth="3" />
+    <text x="262" y="62" textAnchor="middle" fontSize="28" fontWeight="800" fill={CREAM}>CDL</text>
+    <rect x="30" y="66" width="132" height="50" rx="3" fill={CREAM} />
+    <rect x="30" y="104" width="132" height="5" fill={GOLD} />
+    <rect x="30" y="116" width="184" height="6" fill={INK} />
+    <rect x="163" y="70" width="4" height="18" rx="1" fill={CREAM} opacity=".85" />
+    <path d="M166 84 H194 L210 102 V122 H166 Z" fill={GOLD} />
+    <path d="M172 89 H191 L203 102 H172 Z" fill={INK} opacity=".75" />
+    {[48, 66, 160, 177, 200].map(x => <g key={x}>
+      <circle cx={x} cy="124" r="8" fill={INK} stroke={CREAM} strokeWidth="1.5" strokeOpacity=".4" />
+      <circle cx={x} cy="124" r="2.5" fill={CREAM} />
+    </g>)}
+  </Canvas>;
+}

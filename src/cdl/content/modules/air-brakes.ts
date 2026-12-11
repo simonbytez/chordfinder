@@ -1,0 +1,1271 @@
+import type { Module } from "../types";
+
+const mod: Module = {
+  slug: "air-brakes",
+  title: "Air Brakes",
+  short: "Air Brakes",
+  blurb:
+    "How air brakes work, what backs them up, how to inspect them and how to use them on the road. This is the endorsement test with the most numbers, so you'll drill those too.",
+  exam: "air-brakes",
+  lessons: [
+    // ─────────────────────────────────────────────────────────────
+    {
+      slug: "how-air-brakes-work",
+      title: "How Air Brakes Work",
+      minutes: 8,
+      summary: "The three braking systems and every part of the air system, from the compressor to the brake lights.",
+      blocks: [
+        {
+          type: "p",
+          text: "Air brakes stop a truck with compressed air instead of brake fluid. Air is a good, safe way to stop a big, heavy vehicle, but only if the brakes are well maintained and you use them right.",
+        },
+        { type: "h", text: "Three systems in one" },
+        { type: "p", text: "An air brake system is really three braking systems working together:" },
+        {
+          type: "list",
+          items: [
+            "**Service brakes** slow and stop you in normal driving. You apply and release them with the brake pedal.",
+            "**Parking brakes** hold the vehicle when it's parked. You apply and release them with the parking brake control.",
+            "**Emergency brakes** stop the vehicle if the brake system fails. They use parts of the service and parking brake systems.",
+          ],
+        },
+        { type: "callout", tone: "remember", text: "Service stops you. Parking holds you. Emergency saves you." },
+        {
+          type: "figure",
+          figure: "air-system",
+          caption: "The air's path: compressor, governor, storage tanks, foot valve, and the brake chambers at the wheels.",
+        },
+        { type: "h", text: "Making and storing air" },
+        {
+          type: "p",
+          text: "The **air compressor** pumps air into the storage tanks. The engine drives it through gears or a v-belt. It may be cooled by air or by the engine's cooling system, and it may run on engine oil or have its own oil supply. If it has its own oil, check that oil level before you drive.",
+        },
+        {
+          type: "p",
+          text: "The **governor** decides when the compressor pumps. When tank pressure climbs to the **cut-out** level, about **125 psi** (pounds per square inch), the governor stops the compressor from pumping. When pressure falls to the **cut-in** level, about **100 psi**, the governor lets it pump again. That's why your gauges normally ride between about 100 and 125.",
+        },
+        {
+          type: "p",
+          text: "**Air storage tanks** (also called reservoirs) hold the compressed air. How many tanks and how big they are varies by vehicle. Together they hold enough air to use the brakes several times, even if the compressor stops working.",
+        },
+        {
+          type: "numbers",
+          items: [
+            { value: "~125 psi", label: "Governor cut-out: the compressor stops pumping" },
+            { value: "~100 psi", label: "Governor cut-in: the compressor starts again" },
+            { value: "150 psi", label: "Safety relief valve opens" },
+            { value: "60 psi", label: "Low air warning must come on before this" },
+          ],
+        },
+        { type: "h", text: "Keeping the air clean and dry" },
+        {
+          type: "p",
+          text: "Compressed air usually carries some water and some oil from the compressor. Both are bad for the brakes. Water is the bigger danger: in cold weather it can freeze and cause brake failure. The water and oil settle at the bottom of each tank, so every tank has a **drain valve** there. There are two kinds:",
+        },
+        {
+          type: "list",
+          items: [
+            "**Manual drains** open with a quarter turn or by pulling a cable. You drain the tanks yourself, completely, at the end of each day of driving.",
+            "**Automatic drains** push the water and oil out on their own. They may also have a manual drain, and some have electric heaters so the drain doesn't freeze in cold weather.",
+          ],
+        },
+        {
+          type: "p",
+          text: "Some systems have an **alcohol evaporator**, which puts alcohol into the air system. That lowers the risk of ice forming in the brake valves and other parts during cold weather. When it's cold, check the alcohol container every day and fill it as needed. It doesn't replace draining: you still drain the tanks every day unless they have automatic drains.",
+        },
+        {
+          type: "p",
+          text: "A **safety relief valve** sits in the first tank the compressor fills. It protects the tanks and the rest of the system from too much pressure, and it's usually set to open at **150 psi**. If it ever lets air out, something is wrong, such as a governor that isn't stopping the compressor. Have a mechanic fix it.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c1",
+            lesson: "how-air-brakes-work",
+            q: "You hear the safety relief valve on your first air tank letting air out. What does that tell you?",
+            choices: [
+              "Something in the air system is wrong and needs a mechanic",
+              "The tanks are full and the system is working normally",
+              "The alcohol evaporator needs to be refilled",
+              "It's time to drain the tanks for the day",
+            ],
+            answer: 0,
+            why: "The safety valve only opens when pressure gets too high (usually 150 psi). The governor should have stopped the compressor long before that, so something needs fixing.",
+          },
+        },
+        { type: "h", text: "The brake pedal" },
+        {
+          type: "p",
+          text: "You put on the service brakes with the **brake pedal**, also called the **foot valve** or treadle valve. Push harder and more air pressure goes to the brakes. Let up and the air pressure drops, releasing the brakes.",
+        },
+        {
+          type: "p",
+          text: "Every time you release the brakes, some compressed air leaves the system, and the compressor has to make it up. Pressing and releasing the pedal when you don't need to (drivers call it fanning the brakes) can let air out faster than the compressor can replace it. If pressure gets too low, the brakes won't work.",
+        },
+        {
+          type: "callout",
+          tone: "tip",
+          text: "Don't pump the pedal out of habit. With air brakes it just spends air you may need later. Press once, as firmly as the stop calls for.",
+        },
+        { type: "h", text: "Foundation brakes" },
+        {
+          type: "p",
+          text: "The **foundation brakes** are the parts at each wheel that actually do the stopping. The most common kind is the **S-cam drum brake**.",
+        },
+        {
+          type: "p",
+          text: "A **brake drum** sits on each end of each axle, and the wheels bolt to the drums. Inside each drum are **brake shoes** faced with friction material called **linings**. To stop, the shoes and linings press against the inside of the drum. The friction slows you down and makes heat. How much heat a drum can take depends on how hard and how long you brake. Too much heat can make the brakes stop working.",
+        },
+        {
+          type: "figure",
+          figure: "s-cam",
+          caption: "An S-cam drum brake. Air in the brake chamber pushes the push rod, which swings the slack adjuster and twists the S-cam.",
+        },
+        { type: "p", text: "Here's what happens at each wheel when you press the pedal on an S-cam brake:" },
+        {
+          type: "list",
+          ordered: true,
+          items: [
+            "Air flows into the **brake chamber**.",
+            "Air pressure pushes the **push rod** out of the chamber.",
+            "The push rod moves the **slack adjuster**, a lever that twists the brake camshaft.",
+            "The camshaft turns the **S-cam** (named for its S shape).",
+            "The S-cam forces the brake shoes apart and presses them against the inside of the drum.",
+          ],
+        },
+        {
+          type: "p",
+          text: "When you let off the pedal, the S-cam rotates back and a spring pulls the shoes away from the drum, so the wheel rolls freely again.",
+        },
+        {
+          type: "p",
+          text: "Two less common types: In **wedge brakes**, the push rod drives a wedge straight between the ends of two brake shoes, shoving them against the drum. They may have one brake chamber or two, and they may adjust themselves or need manual adjustment. In air **disc brakes**, the brake chamber and slack adjuster turn a **power screw** instead of an S-cam. The screw clamps the disc (rotor) between the brake pads of a caliper, like a big C-clamp.",
+        },
+        { type: "h", text: "Gauges and warnings" },
+        {
+          type: "p",
+          text: "Every air brake vehicle has a **supply pressure gauge** that shows how much air is in the tanks. A dual air system (next lesson) has a gauge for each half of the system, or one gauge with two needles.",
+        },
+        {
+          type: "p",
+          text: "An **application pressure gauge** shows how much air pressure you're putting on the brakes right now. Not every vehicle has one. If you need *more* application pressure to hold the same speed, your brakes are fading. Slow down and use a lower gear. Rising application pressure can also mean brakes out of adjustment, air leaks or mechanical problems.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c2",
+            lesson: "how-air-brakes-work",
+            q: "On a long downgrade, your application pressure gauge shows you need more and more air just to hold 45 mph. What should you do?",
+            choices: [
+              "Push the pedal harder and keep going",
+              "Slow down and shift to a lower gear",
+              "Fan the pedal to build more pressure",
+              "Pull the parking brake knob halfway out",
+            ],
+            answer: 1,
+            why: "Needing more pressure to hold the same speed means the brakes are fading from heat. A lower gear lets the engine do more of the work so the brakes can recover.",
+          },
+        },
+        {
+          type: "p",
+          text: "Every vehicle with air brakes must have a **low air pressure warning**. A warning you can see must come on *before* tank pressure falls below **60 psi** (on older vehicles, half the governor cut-out pressure). It's usually a red light, and a buzzer may sound too.",
+        },
+        {
+          type: "p",
+          text: "Some vehicles use a **wig wag** instead: a mechanical arm that drops into your view when pressure falls below 60 psi. An automatic wig wag rises back out of view when pressure goes above 60. A manual-reset wig wag has to be put back up by hand, and it won't stay up until pressure is above 60.",
+        },
+        {
+          type: "p",
+          text: "Last, the **stop light switch** is an electric switch worked by air pressure. It turns on your brake lights when you apply the air brakes, so drivers behind you know you're slowing.",
+        },
+        {
+          type: "callout",
+          tone: "test",
+          text: "Expect questions on what the governor controls (cut-in about 100, cut-out about 125 psi), the safety valve (150 psi), why you drain the tanks (water can freeze), what the alcohol evaporator does, why fanning the pedal is a bad idea, and what rising application pressure means (brake fade).",
+        },
+      ],
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    {
+      slug: "dual-and-spring-brakes",
+      title: "Dual Systems, Spring Brakes & ABS",
+      minutes: 8,
+      summary: "The backups built into air brakes: dual systems, spring brakes, the parking controls, and antilock brakes.",
+      blocks: [
+        {
+          type: "p",
+          text: "Air brakes are built with backups, so one failure doesn't leave you with no brakes at all. This lesson covers those backups, the controls that go with them, and antilock brakes.",
+        },
+        { type: "h", text: "Dual air brake systems" },
+        {
+          type: "p",
+          text: "Most heavy-duty vehicles have a **dual air brake system**: two separate air brake systems that share one set of brake controls. Each system has its own tanks, hoses and lines.",
+        },
+        {
+          type: "list",
+          items: [
+            "The **primary** system usually works the brakes on the rear axle or axles.",
+            "The **secondary** system works the brakes on the front axle (and sometimes one rear axle).",
+            "Both systems supply air to the trailer, if you're pulling one.",
+          ],
+        },
+        {
+          type: "p",
+          text: "Before you drive, give the compressor time to build at least **100 psi** in *both* the primary and secondary systems. Watch both gauges (or both needles, if one gauge has two). The low air warning light and buzzer should shut off once pressure in both systems rises past a level the manufacturer sets, which must be higher than 60 psi.",
+        },
+        {
+          type: "p",
+          text: "The warning should come on before pressure drops below 60 psi in *either* system. If that happens while you're driving, stop right away and park safely. When one system is very low, either your front or your rear brakes aren't working fully, so it takes longer to stop. Get the air brake system fixed before you go on.",
+        },
+        {
+          type: "figure",
+          figure: "air-gauge",
+          caption: "Key pressures: spring brakes come on at 20–45 psi, the low air warning before 60, at least 100 before you drive, governor cut-out around 125, and the safety valve at 150.",
+        },
+        {
+          type: "numbers",
+          items: [
+            { value: "100 psi", label: "In both systems before you drive" },
+            { value: "60 psi", label: "Low air warning comes on before this" },
+            { value: "20–45 psi", label: "Spring brakes come on" },
+          ],
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c3",
+            lesson: "dual-and-spring-brakes",
+            q: "Your dual system gauges read 110 psi on the primary and 70 psi on the secondary. Are you ready to drive?",
+            choices: [
+              "Yes, because the primary system is over 100 psi",
+              "Yes, because both systems are over 60 psi",
+              "No. Wait until both systems reach at least 100 psi",
+              "Yes, as long as the warning buzzer has stopped",
+            ],
+            answer: 2,
+            why: "Both halves of a dual system need at least 100 psi before you drive. The secondary system usually runs your front brakes, and 70 psi isn't enough.",
+          },
+        },
+        { type: "h", text: "Spring brakes" },
+        {
+          type: "p",
+          text: "All trucks, truck tractors and buses must have emergency brakes and parking brakes that are held on by mechanical force, because air pressure can eventually leak away. **Spring brakes** usually do that job.",
+        },
+        {
+          type: "p",
+          text: "A spring brake has a powerful spring inside. While you drive, air pressure holds the spring back. Take the air away and the spring puts the brake on. Pulling the parking brake control lets the air out of the spring brakes on purpose. A leak that loses all your air does the same thing, whether you want it to or not.",
+        },
+        {
+          type: "p",
+          text: "On tractors and straight trucks, the spring brakes come fully on when air pressure drops to somewhere between **20 and 45 psi** (typically 20 to 30).",
+        },
+        {
+          type: "callout",
+          tone: "warning",
+          title: "Don't wait for the springs",
+          text: "Never count on the spring brakes to stop you after an air loss. When the low air warning light and buzzer first come on, bring the vehicle to a safe stop right away, while you can still control the brakes with the pedal.",
+        },
+        {
+          type: "p",
+          text: "Spring brakes are only as strong as your brake adjustment. If the brakes aren't adjusted properly, neither the regular brakes nor the emergency and parking brakes will work right.",
+        },
+        { type: "h", text: "The parking brake control" },
+        {
+          type: "p",
+          text: "On newer vehicles, you set the parking brakes with a **yellow, diamond-shaped, push-pull knob**. Pull it out to put the parking brakes (spring brakes) on. Push it in to release them. Older vehicles may use a lever. Use the parking brakes whenever you park, except in two situations covered in the Using Air Brakes lesson.",
+        },
+        {
+          type: "callout",
+          tone: "warning",
+          text: "Never push the brake pedal down when the spring brakes are on. The combined force of the springs and the air pressure can damage the brakes. Many systems are designed to prevent this, but not all are, and the ones that are don't always work. Make a habit of keeping your foot off the pedal while the parking brakes are set.",
+        },
+        { type: "h", text: "Modulating and dual parking control valves" },
+        {
+          type: "p",
+          text: "Some vehicles have a **modulating control valve**: a spring-loaded handle on the dash that puts the spring brakes on gradually. The farther you move it, the harder the spring brakes apply, and the spring gives you a feel for the braking. It's there so you can control the spring brakes if the service brakes fail. To park with one, move the lever as far as it goes and hold it there with the locking device.",
+        },
+        {
+          type: "p",
+          text: "Some vehicles, such as buses, have **dual parking control valves** and a separate air tank. If main air pressure is lost and the spring brakes come on, you can push in and hold the second control to release them with air from that tank, so you can move out of a dangerous spot. Let go and the spring brakes come back on. The separate tank has only enough air to do this a few times, so plan each move carefully.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c4",
+            lesson: "dual-and-spring-brakes",
+            q: "What is a modulating control valve for?",
+            choices: [
+              "Releasing the spring brakes with air from a separate tank",
+              "Adjusting the slack adjusters from the cab",
+              "Cutting air to the front brakes on slippery roads",
+              "Putting the spring brakes on gradually, such as when the service brakes fail",
+            ],
+            answer: 3,
+            why: "The modulating valve lets you apply the spring brakes a little or a lot, so you still have controlled braking if the service brakes fail. Releasing spring brakes from a separate tank is what dual parking control valves do.",
+          },
+        },
+        { type: "h", text: "Front brake limiting valve" },
+        {
+          type: "p",
+          text: "Some older vehicles (made before 1975) have a **front brake limiting valve** with a control in the cab marked 'normal' and 'slippery.' The slippery setting cuts the air pressure to the front brakes in half. It was meant to keep the front wheels from skidding on slick roads, but it actually cuts your stopping power. Front brakes help under all conditions, and tests show that braking rarely skids the front wheels, even on ice. Keep the control in **normal**.",
+        },
+        {
+          type: "p",
+          text: "Many vehicles have an automatic front limiting valve instead. It reduces the air to the front brakes except when you brake very hard (60 psi or more application pressure). You can't control it from the cab.",
+        },
+        { type: "h", text: "Antilock brakes (ABS)" },
+        {
+          type: "p",
+          text: "An **antilock braking system (ABS)** is a computerized system that keeps your wheels from locking up during hard braking. It's required on air-braked truck tractors built on or after **March 1, 1997**, and on other air-braked vehicles (trucks, buses, trailers and converter dollies) built on or after **March 1, 1998**. Many older vehicles have it too. The certification label shows the date of manufacture.",
+        },
+        {
+          type: "p",
+          text: "Vehicles with ABS have **yellow malfunction lamps**. Tractors, trucks and buses have one on the instrument panel. Trailers have one on the left side, at the front or rear corner. On newer vehicles, the lamp comes on at start-up for a bulb check and then goes out quickly. On older systems it may stay on until you're going over 5 mph. If it stays on after the bulb check, or comes on once you're moving, you may have lost ABS at one or more wheels.",
+        },
+        {
+          type: "p",
+          text: "ABS is an addition to your normal brakes. It doesn't increase or decrease your normal braking power, and it only works when a wheel is about to lock. It doesn't necessarily shorten your stopping distance, but it helps you keep the vehicle under control during hard braking.",
+        },
+        {
+          type: "callout",
+          tone: "tip",
+          text: "With ABS, brake the way you always would: use only as much force as you need to stop safely and stay in control. If the ABS fails, you still have your regular brakes. Drive normally and get it serviced soon.",
+        },
+        {
+          type: "callout",
+          tone: "test",
+          text: "Know the spring brake range (20–45 psi), the 100 psi minimum in both systems before driving, what losing one half of a dual system means, the yellow diamond parking knob (pull out to set), why you never press the pedal with the spring brakes on, why the limiting valve stays in normal, and what ABS does and doesn't do.",
+        },
+      ],
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    {
+      slug: "inspecting-air-brakes",
+      title: "Inspecting Air Brakes",
+      minutes: 8,
+      summary: "What air brakes add to the 7-step inspection, including the full step 7 air brake check and its numbers.",
+      blocks: [
+        {
+          type: "p",
+          text: "You inspect an air brake vehicle with the same 7-step routine as any other vehicle. Air brakes add a few things: one check in step 2, a few in step 5, and a whole new brake check in step 7.",
+        },
+        { type: "h", text: "Step 2: engine compartment" },
+        {
+          type: "p",
+          text: "If the air compressor is belt-driven, check the **compressor drive belt**. It should be in good condition and properly tight. If the compressor has its own oil supply, check the oil level too.",
+        },
+        { type: "h", text: "Step 5: walkaround" },
+        {
+          type: "p",
+          text: "Start with the **slack adjusters** on S-cam brakes. Out-of-adjustment brakes are the most common problem found in roadside inspections, and a vehicle with too much brake slack can be very hard to stop. Here's how to check them:",
+        },
+        {
+          type: "list",
+          ordered: true,
+          items: [
+            "Park on level ground and chock the wheels so the vehicle can't move.",
+            "Release the parking brakes so the slack adjusters are free to move.",
+            "Wearing gloves, pull hard on each slack adjuster you can reach.",
+            "If one moves more than about **1 inch** where the push rod attaches to it, it probably needs adjustment. Adjust it or have it adjusted.",
+          ],
+        },
+        {
+          type: "p",
+          text: "All vehicles built since 1994 have **automatic slack adjusters**. They adjust themselves during full brake applications, but you still have to check them. An automatic adjuster shouldn't need adjusting by hand except during brake maintenance or when it's being installed.",
+        },
+        {
+          type: "p",
+          text: "So if an automatic adjuster is out of adjustment, that points to a real problem: in the adjuster itself, in the brake parts around it, or in how it was installed. Adjusting it by hand just hides the problem, and doing it routinely wears the adjuster out early. Get the vehicle to a repair shop as soon as you can. Hand-adjusting an automatic adjuster is only a temporary fix for an emergency, since the brake will likely drift out of adjustment again.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c5",
+            lesson: "inspecting-air-brakes",
+            q: "Why do you release the parking brakes before checking the slack adjusters by hand?",
+            choices: [
+              "So air pressure can build to the governor cut-out",
+              "So the slack adjusters are free to move when you pull on them",
+              "So the automatic adjusters can reset themselves",
+              "So you can hear air leaks more easily",
+            ],
+            answer: 1,
+            why: "With the spring brakes on, the slack adjusters are held in the applied position and won't move. You chock the wheels first so the truck can't roll once the brakes are off.",
+          },
+        },
+        { type: "p", text: "Then check the **brake drums (or discs), linings and hoses**:" },
+        {
+          type: "list",
+          items: [
+            "Drums and discs must not have cracks longer than **half the width of the friction area**.",
+            "Linings (the friction material) must not be loose, soaked with oil or grease, or dangerously thin.",
+            "Mechanical parts must be in place, not broken or missing.",
+            "Air hoses connected to the brake chambers must not be cut or worn from rubbing.",
+          ],
+        },
+        {
+          type: "numbers",
+          items: [
+            { value: "1 inch", label: "Slack adjuster travel, pulled by hand, that means it needs adjusting" },
+            { value: "½ the width", label: "Drum cracks must be shorter than half the friction area's width" },
+          ],
+        },
+        { type: "h", text: "Step 7: the air brake check" },
+        {
+          type: "p",
+          text: "On an air brake vehicle, this check replaces the hydraulic brake check. Do it in this order:",
+        },
+        {
+          type: "steps",
+          items: [
+            {
+              title: "Test the low pressure warning",
+              text: "Build enough pressure that the warning is off, then shut the engine off. Turn the electrical power on and step on and off the brake pedal to lower tank pressure. The warning must come on before pressure drops below **60 psi** (in the tank with the lowest pressure, on a dual system). If the warning doesn't work, you could lose air and not know it.",
+            },
+            {
+              title: "Check that the spring brakes come on automatically",
+              text: "Keep fanning the pedal. When pressure falls to the manufacturer's setting, somewhere in the **20–45 psi** range, the parking brake valve should close (pop out) and the spring brakes come on. On a tractor-trailer, the tractor protection valve pops out too.",
+            },
+            {
+              title: "Check the rate of air pressure buildup",
+              text: "With the engine at operating rpm, pressure should build from **85 to 100 psi within 45 seconds** in a dual air system. (Larger-than-minimum tanks can take longer and still be safe; check the manufacturer's specs.) Older single air systems typically build from 50 to 90 psi within 3 minutes at an idle of 600 to 900 rpm. If air builds too slowly, pressure could drop too low while you drive. Don't drive until it's fixed.",
+            },
+            {
+              title: "Test the air leakage rate",
+              text: "With a fully charged system (typically 125 psi), turn off the engine, release the parking brake, and time the pressure drop. It should be less than **2 psi in one minute** for a single vehicle and less than **3 psi** for a combination. Then hold **90 psi or more** on the brake pedal. After the first drop, losing more than **3 psi in a minute** (single vehicle) or **4 psi** (combination) is too much. Find and fix the leak before you drive, or you could lose your brakes on the road.",
+            },
+            {
+              title: "Check governor cut-in and cut-out",
+              text: "Run the engine at a fast idle. The governor should cut out at about the manufacturer's setting (around **125 psi**), and the gauge stops rising. Then, with the engine idling, step on and off the brake to lower the pressure. The compressor should cut in at about its setting (around **100 psi**), and pressure starts to rise again. A governor that doesn't work right may not keep enough air for safe driving.",
+            },
+            {
+              title: "Test the parking brake",
+              text: "Stop the vehicle, set the parking brake, and gently pull against it in a low gear to make sure it holds.",
+            },
+            {
+              title: "Test the service brakes",
+              text: "Wait for normal air pressure, release the parking brake, move forward slowly (about **5 mph**), and apply the brakes firmly with the pedal. Note any pulling to one side, unusual feel or delayed stopping. This test can catch problems you'd otherwise discover only when you need the brakes on the road.",
+            },
+          ],
+        },
+        {
+          type: "table",
+          head: ["Check", "Passes if"],
+          rows: [
+            ["Low air warning", "Comes on before 60 psi"],
+            ["Spring brakes", "Come on at 20–45 psi"],
+            ["Buildup (dual system)", "85 to 100 psi within 45 seconds"],
+            ["Leakage, brakes released", "Less than 2 psi in a minute (single), 3 (combination)"],
+            ["Leakage, brakes applied at 90+ psi", "No more than 3 psi in a minute (single), 4 (combination), after the first drop"],
+            ["Governor", "Cuts in around 100 psi, cuts out around 125 psi"],
+          ],
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c6",
+            lesson: "inspecting-air-brakes",
+            q: "In the step 7 air brake check, what do you do right after confirming the low air warning comes on?",
+            choices: [
+              "Keep fanning the pedal to see that the spring brakes come on",
+              "Check the rate of air pressure buildup",
+              "Test the service brakes at 5 mph",
+              "Test the parking brake in a low gear",
+            ],
+            answer: 0,
+            why: "Both checks use the same fanning, so they go back to back: the warning should come on before 60 psi, and the parking brake valve should pop out at 20–45 psi.",
+          },
+        },
+        { type: "h", text: "The skills-test version" },
+        {
+          type: "p",
+          text: "The pre-trip inspection part of your skills test may use a shorter, in-cab version of this check. Many states run it as four parts: a **static leak test** (brakes released), an **applied leak test** (pedal held down), the **low air warning**, and **spring brake pop-out**. The pass numbers are the same as above, but the order, the starting pressure and what the examiner wants you to say vary by state. In many states, skipping the air brake check fails the whole inspection test. Check your state's CDL manual and practice it exactly the way it's written there.",
+        },
+        {
+          type: "callout",
+          tone: "test",
+          text: "The knowledge test loves these numbers: warning before 60, spring brakes at 20–45, 85 to 100 psi in 45 seconds, leakage of 2/3 psi released and 3/4 psi applied, governor around 100 and 125, the 1-inch slack adjuster rule, and the service brake test at 5 mph.",
+        },
+      ],
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    {
+      slug: "using-air-brakes",
+      title: "Using Air Brakes",
+      minutes: 8,
+      summary: "Normal and emergency stops, brake lag, brake fade, the downgrade technique, low air, and when not to set the parking brakes.",
+      blocks: [
+        { type: "h", text: "Normal stops" },
+        {
+          type: "p",
+          text: "Push the brake pedal down and control the pressure so the vehicle comes to a smooth, safe stop. With a manual transmission, don't push the clutch in until the engine rpm is down close to idle. Once you're stopped, select a starting gear.",
+        },
+        { type: "h", text: "Emergency stops" },
+        {
+          type: "p",
+          text: "If someone suddenly pulls out in front of you, your instinct is to hit the brakes. That's a good response if there's room to stop and you brake correctly. Brake in a way that keeps the vehicle going straight and still lets you turn if you need to. There are two methods.",
+        },
+        {
+          type: "p",
+          text: "**Controlled braking:** Apply the brakes as hard as you can without locking the wheels. Keep steering movements very small. If you need to steer more, or if the wheels lock, release the brakes. Reapply them as soon as you can.",
+        },
+        { type: "p", text: "**Stab braking:**" },
+        {
+          type: "list",
+          ordered: true,
+          items: [
+            "Apply the brakes all the way.",
+            "Release them when the wheels lock up.",
+            "As soon as the wheels start rolling, apply the brakes fully again.",
+          ],
+        },
+        {
+          type: "p",
+          text: "It can take up to one second for the wheels to start rolling after you let off. If you reapply before they're rolling, the vehicle won't straighten out.",
+        },
+        {
+          type: "callout",
+          tone: "warning",
+          text: "Stab braking is for vehicles *without* ABS. ABS already keeps the wheels from locking, so stabbing at the pedal just fights it. With ABS, brake as you normally would and follow the owner's manual for stopping quickly.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c7",
+            lesson: "using-air-brakes",
+            q: "During stab braking, about how long can it take the wheels to start rolling after you release the brakes?",
+            choices: ["Up to 1 second", "Up to 3 seconds", "Up to 5 seconds", "They roll the instant you let off"],
+            answer: 0,
+            why: "It can take up to a second. Reapply too soon and the wheels are still locked, so the vehicle won't straighten out.",
+          },
+        },
+        { type: "h", text: "Stopping distance and brake lag" },
+        {
+          type: "p",
+          text: "Hydraulic brakes, the kind on cars and light trucks, work almost instantly. Air brakes don't: it takes a little time, about half a second or more, for air to flow through the lines to the brakes. That delay is called **brake lag**. So stopping a vehicle with air brakes has four parts:",
+        },
+        {
+          type: "p",
+          text: "Perception distance + reaction distance + brake lag distance + effective braking distance = total stopping distance.",
+        },
+        {
+          type: "table",
+          head: ["At 55 mph, good conditions", "Distance"],
+          rows: [
+            ["Perception (about 1¾ seconds)", "142 feet"],
+            ["Reaction (about ¾ second)", "61 feet"],
+            ["Brake lag (about ½ second)", "32 feet"],
+            ["Braking", "216 feet"],
+            ["Total", "Over 450 feet"],
+          ],
+        },
+        {
+          type: "numbers",
+          items: [
+            { value: "32 ft", label: "Air brake lag at 55 mph" },
+            { value: "450+ ft", label: "Total stopping distance at 55 mph" },
+            { value: "5 mph", label: "Snub from your safe speed to this far below it" },
+            { value: "~3 sec", label: "Length of each snub application" },
+          ],
+        },
+        { type: "h", text: "Brake fade" },
+        {
+          type: "p",
+          text: "Brakes slow you by rubbing shoes or pads against drums or discs, and that makes heat. Brakes are built to take a lot of heat, but use them too much (instead of letting the engine help) and they can fade or fail.",
+        },
+        {
+          type: "p",
+          text: "**Brake fade** happens when too much heat causes chemical changes in the linings that reduce friction, and makes the drums expand. As the hot drums grow, the shoes have to travel farther to reach them, and they press with less force. Keep overusing them and the fade can get worse until the brakes can't slow or stop you at all.",
+        },
+        {
+          type: "p",
+          text: "Adjustment matters here too. Every brake has to do its share of the work. Brakes that are out of adjustment stop doing their share before the others do. Then the rest overheat and fade, and you won't have enough braking to control the vehicle. Brakes can go out of adjustment quickly, especially when they're hot, so check adjustment often.",
+        },
+        { type: "h", text: "Going down a long grade" },
+        {
+          type: "p",
+          text: "On a long or steep downgrade, the brakes are only a helper. The engine's braking effect does the main job. So get into the proper low gear *before* you start down. Once you're in that gear, use **snub braking**:",
+        },
+        {
+          type: "steps",
+          items: [
+            { title: "Brake", text: "Apply the brakes just hard enough to feel a definite slowdown." },
+            {
+              title: "Release",
+              text: "When your speed is about **5 mph below** your safe speed, release the brakes. This application should last about **3 seconds**.",
+            },
+            { title: "Repeat", text: "When your speed climbs back up to your safe speed, do it again." },
+          ],
+        },
+        {
+          type: "p",
+          text: "Say your safe speed is 40 mph. You don't touch the brakes until you reach 40. Then you brake hard enough to bring your speed down to 35 and release. Repeat as often as you need to until you reach the bottom.",
+        },
+        {
+          type: "figure",
+          figure: "snub-braking",
+          caption: "Snub braking: speed rises to the safe speed, a firm 3-second application drops it about 5 mph, then you release and let it climb again.",
+        },
+        {
+          type: "callout",
+          tone: "remember",
+          text: "Low gear first, then snub: safe speed, down 5, let go. The engine is your main brake on a hill; the service brakes just help.",
+        },
+        { type: "h", text: "Low air pressure" },
+        {
+          type: "p",
+          text: "If the low air warning comes on, stop and safely park as soon as you can. You may have an air leak. You can only brake under control while there's enough air in the tanks. When pressure drops to 20–45 psi, the spring brakes come on. A heavily loaded vehicle will take a long way to stop on its spring brakes, because they don't work on all axles. A lightly loaded vehicle, or one on a slippery road, may skid out of control when they grab. It's much safer to stop while you still have enough air to use the foot brake.",
+        },
+        { type: "h", text: "Parking brakes" },
+        {
+          type: "p",
+          text: "Use the parking brakes any time you park, with two exceptions. On newer vehicles the control is the yellow, diamond-shaped knob labeled parking brakes: pull it out to apply, push it in to release. On older vehicles it may be a round blue knob or a lever.",
+        },
+        {
+          type: "list",
+          items: [
+            "**Brakes very hot**, say from just coming down a steep grade: the parking brakes can be damaged by the heat. Let them cool first.",
+            "**Brakes very wet in freezing temperatures**: they can freeze so the vehicle can't move.",
+          ],
+        },
+        {
+          type: "p",
+          text: "In either case, park on a level surface and use wheel chocks to hold the vehicle. To dry wet brakes, use them lightly while you drive in a low gear. That heats them up and dries them out.",
+        },
+        {
+          type: "check",
+          question: {
+            id: "ab-c8",
+            lesson: "using-air-brakes",
+            q: "You've driven through deep slush and the temperature is well below freezing. You're parking for the night on level ground. What should you do?",
+            choices: [
+              "Set the parking brakes as usual",
+              "Hold the brake pedal down while you set the parking brakes",
+              "Chock the wheels instead of setting the parking brakes",
+              "Leave the truck in neutral with no brakes or chocks",
+            ],
+            answer: 2,
+            why: "Very wet brakes can freeze to the drums if you set them in freezing weather, and then you can't move. Wheel chocks hold the truck without that risk.",
+          },
+        },
+        {
+          type: "callout",
+          tone: "warning",
+          text: "Never leave your vehicle unattended without setting the parking brakes or chocking the wheels. It could roll away and hurt someone.",
+        },
+        { type: "h", text: "Draining the tanks" },
+        {
+          type: "p",
+          text: "If your vehicle doesn't have automatic tank drains, drain the air tanks at the end of each working day to get rid of moisture and oil. Otherwise, the brakes could fail.",
+        },
+        {
+          type: "callout",
+          tone: "test",
+          text: "Common questions: controlled vs. stab braking, the 32 feet of brake lag and 450+ foot total at 55 mph, what causes brake fade, the snub-braking example (40 down to 35), why you stop as soon as the low air warning comes on, and the two times you don't set the parking brakes.",
+        },
+      ],
+    },
+  ],
+
+  questions: [
+    // ── How Air Brakes Work ──
+    {
+      id: "ab-1",
+      lesson: "how-air-brakes-work",
+      q: "An air brake system is really three braking systems. What are they?",
+      choices: [
+        "Service, parking and emergency",
+        "Primary, secondary and backup",
+        "Foot, hand and engine",
+        "Front, rear and trailer",
+      ],
+      answer: 0,
+      why: "The service brakes stop you in normal driving, the parking brakes hold you when parked, and the emergency brakes use parts of both to stop you if the system fails.",
+    },
+    {
+      id: "ab-2",
+      lesson: "how-air-brakes-work",
+      q: "What does the air compressor governor control?",
+      choices: [
+        "How much air reaches the brakes when you press the pedal",
+        "When the air compressor pumps air into the storage tanks",
+        "When the spring brakes come on",
+        "How fast the engine idles when air pressure is low",
+      ],
+      answer: 1,
+      why: "The governor switches the compressor's pumping on and off. It stops pumping at cut-out (about 125 psi) and lets it start again at cut-in (about 100 psi).",
+    },
+    {
+      id: "ab-3",
+      lesson: "how-air-brakes-work",
+      q: "At about what pressure does the governor stop the compressor from pumping air?",
+      choices: ["100 psi", "150 psi", "125 psi", "90 psi"],
+      answer: 2,
+      why: "That's the cut-out pressure, about 125 psi. The compressor starts again at cut-in, about 100 psi. 150 psi is where the safety valve opens.",
+    },
+    {
+      id: "ab-4",
+      lesson: "how-air-brakes-work",
+      q: "Why must water be drained from the air tanks?",
+      choices: [
+        "So the governor can reset to the cut-in pressure",
+        "Because water dilutes the alcohol from the alcohol evaporator",
+        "Because water makes the compressor run hotter",
+        "Because water can freeze in cold weather and cause brake failure",
+      ],
+      answer: 3,
+      why: "Compressed air carries water and compressor oil, which settle in the tanks. Frozen water in the system can make the brakes stop working.",
+    },
+    {
+      id: "ab-5",
+      lesson: "how-air-brakes-work",
+      q: "Your air tanks have manual drain valves. How often should you drain them?",
+      choices: [
+        "At the end of each day of driving",
+        "Once a week",
+        "Only in freezing weather",
+        "Only when the low air warning comes on",
+      ],
+      answer: 0,
+      why: "Water and oil build up every day. Manual drains have to be opened by you, all the way, at the end of each day of driving.",
+    },
+    {
+      id: "ab-6",
+      lesson: "how-air-brakes-work",
+      q: "What does an alcohol evaporator do?",
+      choices: [
+        "Removes water so you never have to drain the tanks",
+        "Puts alcohol into the air system to reduce the risk of ice in valves and other parts",
+        "Cleans oil off the brake linings",
+        "Cools the compressor in hot weather",
+      ],
+      answer: 1,
+      why: "The alcohol helps keep ice from forming in cold weather. You still drain the tanks daily unless they have automatic drains.",
+    },
+    {
+      id: "ab-7",
+      lesson: "how-air-brakes-work",
+      q: "The safety relief valve in the first air tank is usually set to open at:",
+      choices: ["100 psi", "125 psi", "150 psi", "175 psi"],
+      answer: 2,
+      why: "It opens at about 150 psi to protect the system from too much pressure. If it ever releases air, something is wrong and a mechanic should fix it.",
+    },
+    {
+      id: "ab-8",
+      lesson: "how-air-brakes-work",
+      q: "Why shouldn't you press and release the brake pedal when you don't need to?",
+      choices: [
+        "It overheats the brake drums",
+        "It can trip the safety relief valve",
+        "It wears out the governor",
+        "It can let air out faster than the compressor can replace it",
+      ],
+      answer: 3,
+      why: "Each release lets some air out of the system. Fan the pedal enough and pressure can drop so low the brakes won't work.",
+    },
+    {
+      id: "ab-9",
+      lesson: "how-air-brakes-work",
+      q: "What is the most common type of foundation brake on heavy vehicles?",
+      choices: ["S-cam drum brake", "Wedge brake", "Air disc brake", "Hydraulic drum brake"],
+      answer: 0,
+      why: "S-cam drum brakes are the most common. Wedge and disc brakes do the same job but are less common.",
+    },
+    {
+      id: "ab-10",
+      lesson: "how-air-brakes-work",
+      q: "When you press the brake pedal on an S-cam brake, the push rod moves out of the brake chamber and moves:",
+      choices: [
+        "The brake shoes directly against the drum",
+        "The slack adjuster, which twists the brake camshaft",
+        "A power screw that clamps the rotor",
+        "A wedge between the ends of the brake shoes",
+      ],
+      answer: 1,
+      why: "The push rod swings the slack adjuster, which twists the camshaft and turns the S-cam. The S-cam forces the shoes against the drum. Power screws belong to disc brakes and wedges to wedge brakes.",
+    },
+    {
+      id: "ab-11",
+      lesson: "how-air-brakes-work",
+      q: "Going down a long grade, you notice it takes more and more application pressure to hold the same speed. What does this mean?",
+      choices: [
+        "The governor has cut in",
+        "The compressor is pumping too much air",
+        "The brakes are fading",
+        "The spring brakes are dragging",
+      ],
+      answer: 2,
+      why: "Rising application pressure to hold a speed is a sign of brake fade. Slow down and use a lower gear. It can also point to brakes out of adjustment, air leaks or mechanical problems.",
+    },
+    {
+      id: "ab-12",
+      lesson: "how-air-brakes-work",
+      q: "The low air pressure warning must come on before the pressure in the tanks falls below:",
+      choices: ["45 psi", "85 psi", "100 psi", "60 psi"],
+      answer: 3,
+      why: "A warning you can see (usually a red light, often with a buzzer) must come on before pressure drops below 60 psi.",
+    },
+    {
+      id: "ab-13",
+      lesson: "how-air-brakes-work",
+      q: "What is a wig wag?",
+      choices: [
+        "A mechanical arm that drops into your view when air pressure falls below 60 psi",
+        "A lever that applies the trailer brakes by hand",
+        "A valve that releases air when tank pressure goes over 150 psi",
+        "The lamp that comes on when the ABS has a problem",
+      ],
+      answer: 0,
+      why: "A wig wag is a low air warning device. An automatic one rises out of view once pressure goes back above 60 psi; a manual one must be reset by hand.",
+    },
+
+    // ── Dual Systems, Spring Brakes & ABS ──
+    {
+      id: "ab-14",
+      lesson: "dual-and-spring-brakes",
+      q: "In a typical dual air brake system, the primary system usually works the brakes on:",
+      choices: ["The front axle", "The rear axle or axles", "The trailer only", "The spring brakes only"],
+      answer: 1,
+      why: "The primary system usually runs the rear axle brakes and the secondary runs the front (and sometimes one rear axle). Both supply air to a trailer.",
+    },
+    {
+      id: "ab-15",
+      lesson: "dual-and-spring-brakes",
+      q: "Before driving a vehicle with a dual air brake system, let the compressor build up at least how much pressure in both systems?",
+      choices: ["60 psi", "80 psi", "100 psi", "125 psi"],
+      answer: 2,
+      why: "You need at least 100 psi in both the primary and secondary systems. 60 psi is only where the low air warning comes on.",
+    },
+    {
+      id: "ab-16",
+      lesson: "dual-and-spring-brakes",
+      q: "You're driving and the low air warning comes on because one half of your dual air system is losing pressure. What should you do?",
+      choices: [
+        "Keep driving to your terminal, since the other half still works",
+        "Pump the brake pedal to build pressure back up",
+        "Pull the parking brake knob to stop faster",
+        "Stop right away, park safely and get the system fixed",
+      ],
+      answer: 3,
+      why: "With one system low, either the front or rear brakes aren't working fully and stopping takes longer. Stop while you still have good control.",
+    },
+    {
+      id: "ab-17",
+      lesson: "dual-and-spring-brakes",
+      q: "If one half of a dual air brake system loses its air, what happens?",
+      choices: [
+        "Either the front or the rear brakes won't work fully, so it takes longer to stop",
+        "The spring brakes come on immediately",
+        "Nothing changes, because the other half takes over completely",
+        "The brakes on all axles lock up",
+      ],
+      answer: 0,
+      why: "Each half runs different axles. Lose one and those brakes aren't working fully, so your stopping distance gets longer.",
+    },
+    {
+      id: "ab-18",
+      lesson: "dual-and-spring-brakes",
+      q: "What holds the spring brakes off while you're driving?",
+      choices: ["The slack adjusters", "Air pressure", "Hydraulic fluid", "The parking brake cable"],
+      answer: 1,
+      why: "Air pressure holds back the powerful springs. Lose the air, on purpose with the parking control or through a leak, and the springs put the brakes on.",
+    },
+    {
+      id: "ab-19",
+      lesson: "dual-and-spring-brakes",
+      q: "On tractors and straight trucks, the spring brakes come fully on when air pressure drops to:",
+      choices: ["60 to 80 psi", "90 to 100 psi", "20 to 45 psi", "5 to 10 psi"],
+      answer: 2,
+      why: "Spring brakes come on somewhere between 20 and 45 psi (typically 20 to 30). Don't wait for that: stop when the low air warning first comes on.",
+    },
+    {
+      id: "ab-20",
+      lesson: "dual-and-spring-brakes",
+      q: "The braking power of spring brakes depends on:",
+      choices: [
+        "How much air is left in the tanks",
+        "The outside temperature",
+        "Whether the ABS is working",
+        "The brakes being properly adjusted",
+      ],
+      answer: 3,
+      why: "If the brakes are out of adjustment, neither the regular brakes nor the emergency and parking brakes will work right.",
+    },
+    {
+      id: "ab-21",
+      lesson: "dual-and-spring-brakes",
+      q: "On newer vehicles, the parking brake control is a:",
+      choices: [
+        "Yellow, diamond-shaped knob you pull out to set the brakes",
+        "Red, eight-sided knob you pull out to set the brakes",
+        "Yellow, diamond-shaped knob you push in to set the brakes",
+        "Blue, round knob you push in to set the brakes",
+      ],
+      answer: 0,
+      why: "Pull the yellow diamond out to put the parking (spring) brakes on and push it in to release them. The red eight-sided knob is the trailer air supply on combination vehicles.",
+    },
+    {
+      id: "ab-22",
+      lesson: "dual-and-spring-brakes",
+      q: "Why shouldn't you push the brake pedal down when the spring brakes are on?",
+      choices: [
+        "It releases the spring brakes",
+        "The combined force of the springs and air pressure could damage the brakes",
+        "It drains all the air from the tanks",
+        "It switches off the ABS",
+      ],
+      answer: 1,
+      why: "The springs and the air push on the same parts at once. Some systems prevent this, but not all, so make a habit of keeping your foot off the pedal.",
+    },
+    {
+      id: "ab-23",
+      lesson: "dual-and-spring-brakes",
+      q: "An older truck has a front brake limiting valve with 'normal' and 'slippery' settings. Where should you keep the control?",
+      choices: [
+        "In slippery whenever the roads are wet or icy",
+        "In slippery whenever the truck is empty",
+        "In normal, for full stopping power",
+        "In normal in summer and slippery in winter",
+      ],
+      answer: 2,
+      why: "The slippery setting cuts front brake air in half, which reduces stopping power. Tests show braking rarely skids the front wheels, even on ice.",
+    },
+    {
+      id: "ab-24",
+      lesson: "dual-and-spring-brakes",
+      q: "Truck tractors with air brakes must have ABS if they were built on or after:",
+      choices: ["October 20, 1994", "January 1, 2000", "March 1, 1975", "March 1, 1997"],
+      answer: 3,
+      why: "Air-braked tractors built on or after March 1, 1997 need ABS. Other air-braked vehicles, including trailers and converter dollies, need it if built on or after March 1, 1998.",
+    },
+    {
+      id: "ab-25",
+      lesson: "dual-and-spring-brakes",
+      q: "What does ABS do for you in a hard stop?",
+      choices: [
+        "Keeps the wheels from locking so you can keep control",
+        "Always shortens your stopping distance",
+        "Adds braking power beyond your normal brakes",
+        "Lets you brake later than you could without it",
+      ],
+      answer: 0,
+      why: "ABS only acts when a wheel is about to lock. It doesn't increase or decrease your normal braking, and it doesn't necessarily shorten stopping distance. It helps you stay in control.",
+    },
+    {
+      id: "ab-26",
+      lesson: "dual-and-spring-brakes",
+      q: "Your yellow ABS lamp stays on after the start-up bulb check. What does this mean?",
+      choices: [
+        "You have no brakes and must not move the truck",
+        "You may have lost ABS at one or more wheels, but your regular brakes still work",
+        "Your air pressure is below 60 psi",
+        "The spring brakes are about to come on",
+      ],
+      answer: 1,
+      why: "A lamp that stays on means an ABS problem. ABS is an add-on, so your normal brakes still work. Drive normally and get it serviced soon.",
+    },
+
+    // ── Inspecting Air Brakes ──
+    {
+      id: "ab-27",
+      lesson: "inspecting-air-brakes",
+      q: "What extra item do you check during the engine compartment step of an inspection on a vehicle with air brakes?",
+      choices: [
+        "The slack adjusters",
+        "The low air warning buzzer",
+        "The air compressor drive belt, if the compressor is belt-driven",
+        "The glad hand seals",
+      ],
+      answer: 2,
+      why: "In step 2 you check the compressor belt's condition and tightness. Slack adjusters are checked in the walkaround, and the warning buzzer in the step 7 brake check.",
+    },
+    {
+      id: "ab-28",
+      lesson: "inspecting-air-brakes",
+      q: "You pull hard on a slack adjuster by hand and it moves more than about an inch where the push rod attaches. What does this mean?",
+      choices: [
+        "It's normal for an S-cam brake",
+        "The brake chamber has too much air in it",
+        "The automatic adjuster is working correctly",
+        "It probably needs adjustment",
+      ],
+      answer: 3,
+      why: "More than about 1 inch of movement means too much slack. Brakes with too much slack can make the vehicle very hard to stop.",
+    },
+    {
+      id: "ab-29",
+      lesson: "inspecting-air-brakes",
+      q: "During your inspection, you find a brake with an automatic slack adjuster that's out of adjustment. What's the best thing to do?",
+      choices: [
+        "Have it repaired as soon as possible, because it points to a mechanical problem",
+        "Adjust it by hand, which fixes the problem for good",
+        "Ignore it, since automatic adjusters fix themselves at the next stop",
+        "Loosen the other brakes so they all match",
+      ],
+      answer: 0,
+      why: "Automatic adjusters shouldn't drift out of adjustment. Hand-adjusting one only hides the problem and is just a temporary emergency fix.",
+    },
+    {
+      id: "ab-30",
+      lesson: "inspecting-air-brakes",
+      q: "Brake drums must not have cracks longer than:",
+      choices: [
+        "¼ inch",
+        "Half the width of the friction area",
+        "1 inch",
+        "The full width of the friction area",
+      ],
+      answer: 1,
+      why: "Cracks must be shorter than half the width of the friction area. Also check that linings aren't loose, soaked with oil or grease, or dangerously thin.",
+    },
+    {
+      id: "ab-31",
+      lesson: "inspecting-air-brakes",
+      q: "How do you test the low air pressure warning signal?",
+      choices: [
+        "With the engine at fast idle, pull the parking brake knob",
+        "Open the tank drain valves and watch the gauge",
+        "With the engine off and electrical power on, step on and off the brake pedal to lower tank pressure",
+        "Drive at 5 mph and brake hard",
+      ],
+      answer: 2,
+      why: "Fanning the pedal with the engine off lowers the pressure so you can see the warning come on before 60 psi.",
+    },
+    {
+      id: "ab-32",
+      lesson: "inspecting-air-brakes",
+      q: "During the air brake check, you've fanned the pressure down to 15 psi and the parking brake valve still hasn't popped out. What does that tell you?",
+      choices: [
+        "Everything is normal",
+        "The governor needs adjusting",
+        "The low air warning is broken",
+        "The spring brakes aren't coming on automatically, which is a problem",
+      ],
+      answer: 3,
+      why: "The parking brake valve should pop out and the spring brakes come on at the manufacturer's setting, somewhere in the 20–45 psi range. At 15 psi it's past due.",
+    },
+    {
+      id: "ab-33",
+      lesson: "inspecting-air-brakes",
+      q: "With the engine at operating rpm, how fast should air pressure build in a dual air system?",
+      choices: [
+        "From 85 to 100 psi within 45 seconds",
+        "From 50 to 90 psi within 45 seconds",
+        "From 85 to 100 psi within 3 minutes",
+        "From 100 to 125 psi within 2 minutes",
+      ],
+      answer: 0,
+      why: "85 to 100 psi within 45 seconds is the standard for dual systems. If air builds too slowly, pressure could drop too low while you drive.",
+    },
+    {
+      id: "ab-34",
+      lesson: "inspecting-air-brakes",
+      q: "With a fully charged system, the engine off and the brakes released, a combination vehicle should lose less than how much pressure in one minute?",
+      choices: ["2 psi", "3 psi", "4 psi", "5 psi"],
+      answer: 1,
+      why: "Released leakage should be under 3 psi a minute for a combination and under 2 psi for a single vehicle. With the brakes applied, the limits are 4 and 3.",
+    },
+    {
+      id: "ab-35",
+      lesson: "inspecting-air-brakes",
+      q: "You're testing a straight truck with the engine off. You hold 90 psi on the brake pedal, and after the first drop the pressure falls 4 psi in one minute. What does this mean?",
+      choices: [
+        "That's within limits, so you can drive",
+        "That's normal, because applying the brakes always uses air",
+        "The leakage is too high; find and fix the leak before driving",
+        "It only matters if the low air warning comes on",
+      ],
+      answer: 2,
+      why: "With the brakes applied, a single vehicle shouldn't lose more than 3 psi a minute after the first drop (4 psi for a combination). A bigger leak could leave you without brakes on the road.",
+    },
+    {
+      id: "ab-36",
+      lesson: "inspecting-air-brakes",
+      q: "During the governor check, you fan the brakes with the engine idling until the compressor cuts in. What should the gauge do then?",
+      choices: [
+        "Drop quickly to 60 psi",
+        "Stay steady at 125 psi",
+        "Jump to 150 psi",
+        "Start to rise, beginning around 100 psi",
+      ],
+      answer: 3,
+      why: "The compressor should cut in at about the manufacturer's setting (around 100 psi), and pressure should start rising. It should then cut out around 125 psi.",
+    },
+    {
+      id: "ab-37",
+      lesson: "inspecting-air-brakes",
+      q: "How do you test the service brakes during the air brake check?",
+      choices: [
+        "Release the parking brake, move forward slowly at about 5 mph, and brake firmly with the pedal",
+        "Drive at about 20 mph and stab the brakes",
+        "Set the parking brake and pull against it in a low gear",
+        "Fan the pedal with the engine off and watch the gauge",
+      ],
+      answer: 0,
+      why: "At about 5 mph, a firm stop shows any pulling to one side, unusual feel or delayed stopping. Pulling against the set parking brake is the parking brake test.",
+    },
+
+    // ── Using Air Brakes ──
+    {
+      id: "ab-38",
+      lesson: "using-air-brakes",
+      q: "When making a normal stop with a manual transmission, when should you push the clutch in?",
+      choices: [
+        "As soon as you start braking",
+        "When the engine rpm is down close to idle",
+        "Before you start braking",
+        "Only after the truck has come to a complete stop",
+      ],
+      answer: 1,
+      why: "Keeping the clutch out lets the engine help slow you. Push it in when rpm nears idle so the engine doesn't stall.",
+    },
+    {
+      id: "ab-39",
+      lesson: "using-air-brakes",
+      q: "In stab braking, when do you reapply the brakes after releasing them?",
+      choices: [
+        "Immediately, before the wheels start to roll",
+        "After counting to five",
+        "As soon as the wheels start rolling",
+        "Once the vehicle has completely straightened out",
+      ],
+      answer: 2,
+      why: "Apply fully, release when the wheels lock, and reapply as soon as they roll again. Reapplying while they're still locked won't let the vehicle straighten.",
+    },
+    {
+      id: "ab-40",
+      lesson: "using-air-brakes",
+      q: "What is controlled braking?",
+      choices: [
+        "Pumping the brake pedal rapidly",
+        "Using only the trailer hand valve to stop",
+        "Applying the parking brake gradually",
+        "Braking as hard as you can without locking the wheels, with very small steering movements",
+      ],
+      answer: 3,
+      why: "If you need to steer more or the wheels lock, release the brakes, then reapply as soon as you can.",
+    },
+    {
+      id: "ab-41",
+      lesson: "using-air-brakes",
+      q: "Your truck has ABS and a car stops suddenly in front of you. How should you brake?",
+      choices: [
+        "Brake as you normally would and let the ABS keep the wheels from locking",
+        "Use stab braking",
+        "Pump the brake pedal as fast as you can",
+        "Pull the parking brake knob",
+      ],
+      answer: 0,
+      why: "Stab braking is for vehicles without ABS. ABS already prevents lockup, so brake normally and follow the owner's manual for quick stops.",
+    },
+    {
+      id: "ab-42",
+      lesson: "using-air-brakes",
+      q: "At 55 mph on dry pavement, about how much distance does air brake lag add to your stopping distance?",
+      choices: ["61 feet", "32 feet", "142 feet", "216 feet"],
+      answer: 1,
+      why: "Brake lag adds about 32 feet at 55 mph, bringing total stopping distance to over 450 feet. 142, 61 and 216 feet are perception, reaction and braking distance.",
+    },
+    {
+      id: "ab-43",
+      lesson: "using-air-brakes",
+      q: "Why does a vehicle with air brakes take longer to stop than one with hydraulic brakes?",
+      choices: [
+        "Air brakes have less stopping power",
+        "Air brakes only work on the rear axles",
+        "Air takes about half a second or more to flow through the lines to the brakes",
+        "The governor has to cut in before the brakes work",
+      ],
+      answer: 2,
+      why: "Hydraulic brakes work almost instantly. With air brakes there's a brake lag while air travels to the brake chambers.",
+    },
+    {
+      id: "ab-44",
+      lesson: "using-air-brakes",
+      q: "What causes brake fade?",
+      choices: [
+        "Water in the air tanks",
+        "Pressing the pedal too gently",
+        "Too much air pressure in the system",
+        "Too much heat from overusing the brakes",
+      ],
+      answer: 3,
+      why: "Heat causes chemical changes in the linings that reduce friction, and makes the drums expand so the shoes press with less force.",
+    },
+    {
+      id: "ab-45",
+      lesson: "using-air-brakes",
+      q: "Why do brakes that are out of adjustment make brake fade more likely?",
+      choices: [
+        "They stop doing their share, so the other brakes overheat and fade",
+        "They use up the air supply faster",
+        "They make the ABS turn off",
+        "They keep the spring brakes from releasing",
+      ],
+      answer: 0,
+      why: "Every brake has to share the work. When some quit early, the rest overheat. Brakes go out of adjustment quickly when hot, so check adjustment often.",
+    },
+    {
+      id: "ab-46",
+      lesson: "using-air-brakes",
+      q: "You're in the proper low gear on a long downgrade and your safe speed is 40 mph. What's the right way to use your brakes?",
+      choices: [
+        "Use light, steady pressure all the way down",
+        "When you reach 40 mph, brake firmly until you're at 35, then release; repeat as needed",
+        "Brake down to 20 mph, then release",
+        "Wait until you reach 50 mph, then brake back down to 40",
+      ],
+      answer: 1,
+      why: "That's snub braking: brake hard enough to feel a definite slowdown, release about 5 mph under your safe speed (about 3 seconds), and repeat when you're back at your safe speed.",
+    },
+    {
+      id: "ab-47",
+      lesson: "using-air-brakes",
+      q: "The spring brakes come on by themselves on a lightly loaded truck on a slippery road. What may happen?",
+      choices: [
+        "The truck stops smoothly in a short distance",
+        "The ABS releases the spring brakes",
+        "The truck may skid out of control",
+        "Nothing, because spring brakes only work when parked",
+      ],
+      answer: 2,
+      why: "That's why you stop as soon as the low air warning comes on, while you can still use the foot brake. A heavily loaded truck has the opposite problem: it takes a long way to stop on spring brakes.",
+    },
+    {
+      id: "ab-48",
+      lesson: "using-air-brakes",
+      q: "You've just come down a long, steep grade and your brakes are very hot. You need to park. What should you do?",
+      choices: [
+        "Set the parking brakes right away so the truck can't roll",
+        "Hold the service brake down until the brakes cool",
+        "Leave the truck running in gear",
+        "Chock the wheels and let the brakes cool before setting the parking brakes",
+      ],
+      answer: 3,
+      why: "Very hot brakes can be damaged if you set the parking brakes on them. Chock the wheels on a level surface and let the brakes cool first.",
+    },
+  ],
+
+  cards: [
+    { front: "Governor cut-out and cut-in", back: "Cut-out about 125 psi (compressor stops); cut-in about 100 psi (compressor starts again)." },
+    { front: "Safety relief valve opens at", back: "150 psi." },
+    { front: "Low air warning must come on before", back: "Pressure drops below 60 psi." },
+    { front: "Spring brakes come on at", back: "20–45 psi (the parking brake valve pops out)." },
+    { front: "Pressure before driving a dual air system", back: "At least 100 psi in both the primary and secondary systems." },
+    { front: "Air pressure buildup rate (dual system)", back: "85 to 100 psi within 45 seconds, engine at operating rpm." },
+    { front: "Leakage limit, brakes released", back: "Less than 2 psi a minute (single vehicle), 3 psi (combination)." },
+    { front: "Leakage limit, brakes applied at 90+ psi", back: "No more than 3 psi a minute (single), 4 psi (combination), after the first drop." },
+    { front: "Slack adjuster check", back: "Pulled hard by hand, more than about 1 inch of movement means it needs adjusting." },
+    { front: "Brake lag at 55 mph", back: "About 32 feet, making total stopping distance over 450 feet." },
+    { front: "Snub braking", back: "In the right low gear, brake from your safe speed to 5 mph below it (about 3 seconds), release, repeat." },
+    { front: "Brake fade warning sign", back: "Needing more application pressure to hold the same speed." },
+    { front: "Stab braking", back: "Brakes on fully, release when wheels lock, reapply when they roll. Not for vehicles with ABS." },
+    { front: "When not to set the parking brakes", back: "When the brakes are very hot, or very wet in freezing weather. Chock the wheels instead." },
+    { front: "Why drain the air tanks daily", back: "Water and oil collect in them, and water can freeze and cause brake failure." },
+  ],
+};
+
+export default mod;

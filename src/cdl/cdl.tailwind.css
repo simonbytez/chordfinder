@@ -1,0 +1,161 @@
+/*
+ * Rig Ready's scoped Tailwind v4 stylesheet.
+ * Imported only by app/cdl/layout.tsx, so none of it reaches the other boomcat apps.
+ */
+@import "tailwindcss" source(none);
+@source ".";
+@source "../../app/cdl";
+
+/* Colors are tokens so light and dark mode share every class name. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-road: var(--road);
+  --color-sign: var(--sign);
+  --color-sign-soft: var(--sign-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --font-sans: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-overpass-mono), ui-monospace, monospace;
+}
+
+:root {
+  --paper: #f4f1e9;
+  --card: #ffffff;
+  --ink: #1c1f22;
+  --muted: #5f646a;
+  --line: #e2dccf;
+  --road: #2a2d31;
+  --sign: #0f6b4a;
+  --sign-soft: #e2f0e8;
+  --amber: #f2b705;
+  --amber-soft: #fdf2c9;
+  --good: #1d8a4b;
+  --good-soft: #e0f3e6;
+  --bad: #c4372c;
+  --bad-soft: #fbe6e3;
+  --blue: #1f4e9c;
+  --blue-soft: #e5ecf8;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111315;
+    --card: #1a1d20;
+    --ink: #ebe8e1;
+    --muted: #9ba1a7;
+    --line: #2d3135;
+    --road: #0a0b0c;
+    --sign: #17895f;
+    --sign-soft: rgba(23, 137, 95, 0.16);
+    --amber: #f5c22b;
+    --amber-soft: rgba(245, 194, 43, 0.13);
+    --good: #3fbd72;
+    --good-soft: rgba(63, 189, 114, 0.14);
+    --bad: #ef6a5d;
+    --bad-soft: rgba(239, 106, 93, 0.14);
+    --blue: #79a5f2;
+    --blue-soft: rgba(121, 165, 242, 0.14);
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  button {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--amber);
+    color: #1c1f22;
+  }
+}
+
+@layer utilities {
+  /* The dashed center line of a road, for progress bars and dividers. */
+  .road-dash {
+    background-image: linear-gradient(90deg, var(--amber) 0 60%, transparent 60% 100%);
+    background-size: 22px 3px;
+    background-repeat: repeat-x;
+    background-position: left center;
+  }
+  .flip {
+    perspective: 1200px;
+  }
+  .flip-inner {
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .flip-inner[data-flipped="true"] {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@keyframes rr-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes rr-stamp {
+  0% { transform: rotate(-14deg) scale(2.4); opacity: 0; }
+  70% { transform: rotate(-8deg) scale(0.94); opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+@keyframes rr-confetti {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0); opacity: 1; }
+  100% { transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot)); opacity: 0.9; }
+}
+@keyframes rr-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes rr-shake {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@keyframes rr-drive {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120vw); }
+}
+
+.animate-pop { animation: rr-pop 0.35s ease-out both; }
+.animate-stamp { animation: rr-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.animate-rise { animation: rr-rise 0.35s ease-out both; }
+.animate-shake { animation: rr-shake 0.3s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop, .animate-stamp, .animate-rise, .animate-shake { animation: none; }
+  .flip-inner { transition: none; }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .no-print { display: none !important; }
+}
