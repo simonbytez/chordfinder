@@ -1,0 +1,271 @@
+/*
+ * Magpie's scoped Tailwind v4 stylesheet.
+ * Imported only by app/stuff/layout.tsx, so none of it reaches the other boomcat apps.
+ */
+@import "tailwindcss" source(none);
+@source "./components";
+@source "../../app/stuff";
+
+/* A magpie's colors: pale speckled egg, black plumage with a blue and teal sheen, and manila price tags. */
+@theme inline {
+  --color-egg: var(--egg);
+  --color-card: var(--card);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-plume: var(--plume);
+  --color-wing: var(--wing);
+  --color-wing-soft: var(--wing-soft);
+  --color-on-wing: var(--on-wing);
+  --color-tail: var(--tail);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-familjen), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --egg: #ebf1ef;
+  --card: #ffffff;
+  --sunk: #f4f7f6;
+  --ink: #131a21;
+  --muted: #55636c;
+  --line: #d3dedb;
+  --plume: #10161d;
+  --wing: #1e5bd6;
+  --wing-soft: #e2eafb;
+  --on-wing: #ffffff;
+  --tail: #0b8f86;
+  --tag: #f3dea6;
+  --tag-ink: #3a2a08;
+  --good: #1b7a45;
+  --bad: #b83227;
+  --bad-soft: #fbe7e4;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --egg: #0b1015;
+    --card: #151c23;
+    --sunk: #10161c;
+    --ink: #e8eeee;
+    --muted: #98a6ae;
+    --line: #28333c;
+    --plume: #06090c;
+    --wing: #5b8ff5;
+    --wing-soft: rgba(91, 143, 245, 0.16);
+    --on-wing: #0a1020;
+    --tail: #1fa598;
+    --tag: #dfc27c;
+    --tag-ink: #2b1f05;
+    --good: #57c586;
+    --bad: #f0796c;
+    --bad-soft: rgba(240, 121, 108, 0.14);
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--egg);
+    color: var(--ink);
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--wing);
+    outline-offset: 2px;
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgba(8, 13, 18, 0.55);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    padding: 0 1rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--muted);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-main {
+    background: var(--wing);
+    border-color: transparent;
+    color: var(--on-wing);
+  }
+  .btn-main:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--wing) 88%, var(--ink));
+    border-color: transparent;
+  }
+  .btn-small {
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--sunk);
+    border-color: transparent;
+    color: var(--ink);
+  }
+  .btn-bad {
+    color: var(--bad);
+  }
+  /* 16px text, so iPhones don't zoom in when a field is tapped */
+  .field {
+    width: 100%;
+    min-height: 2.625rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.625rem;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+  .field:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* The price tag: manila card, clipped corners, a punched hole */
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    background: var(--tag);
+    color: var(--tag-ink);
+    font-family: var(--font-familjen), sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0.4em 0.65em 0.4em 1.45em;
+    clip-path: polygon(0.6em 0, 100% 0, 100% 100%, 0.6em 100%, 0 70%, 0 30%);
+    background-image: radial-gradient(circle at 0.78em 50%, var(--tag-ink) 0 0.17em, transparent 0.2em);
+  }
+
+  .sheet {
+    margin: 0 0 0 auto;
+    height: 100dvh;
+    max-height: none;
+    width: min(34rem, 100vw);
+    max-width: none;
+    background: var(--card);
+    animation: slide-in 0.22s ease-out;
+  }
+  .modal {
+    margin: auto;
+    width: min(46rem, 100vw);
+    max-width: none;
+    max-height: 100dvh;
+    background: var(--card);
+    animation: rise 0.18s ease-out;
+  }
+  @media (min-width: 640px) {
+    .modal {
+      border-radius: 1rem;
+      max-height: min(92dvh, 60rem);
+      width: min(46rem, calc(100vw - 2rem));
+    }
+  }
+  @media (max-width: 639px) {
+    .modal {
+      height: 100dvh;
+    }
+    .modal[data-small] {
+      height: auto;
+      margin-bottom: 0;
+      border-radius: 1rem 1rem 0 0;
+    }
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheen {
+    background-image: linear-gradient(100deg, #1e5bd6, #0b8f86 55%, #6b4fd0);
+  }
+  /* A light passing over the photo while the AI looks at it */
+  .scanning::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 0 42%, rgba(120, 190, 255, 0.5) 50%, transparent 58% 100%);
+    background-size: 100% 220%;
+    animation: scan 1.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes scan {
+  from { background-position: 0 100%; }
+  to { background-position: 0 0; }
+}
+@keyframes slide-in {
+  from { transform: translateX(2rem); opacity: 0; }
+}
+@keyframes rise {
+  from { transform: translateY(0.75rem); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  :root {
+    --egg: #fff;
+    --card: #fff;
+    --sunk: #fff;
+    --ink: #000;
+    --muted: #444;
+    --line: #bbb;
+    color-scheme: light;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

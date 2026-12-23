@@ -17,7 +17,8 @@
     "paths": {
       "@lp/*": ["./src/lumenpulse/*"],
       "@ds/*": ["./src/drumscroll/*"],
-      "@cdl/*": ["./src/cdl/*"]
+      "@cdl/*": ["./src/cdl/*"],
+      "@stuff/*": ["./src/stuff/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],

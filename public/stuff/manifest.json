@@ -1,0 +1,16 @@
+{
+  "id": "/stuff",
+  "name": "Magpie",
+  "short_name": "Magpie",
+  "description": "Keep track of what you own and what it's worth.",
+  "start_url": "/stuff",
+  "scope": "/stuff",
+  "display": "standalone",
+  "background_color": "#ebf1ef",
+  "theme_color": "#ebf1ef",
+  "icons": [
+    { "src": "/stuff/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/stuff/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/stuff/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -287,3 +287,36 @@ export function Rig() {
     </g>)}
   </Canvas>;
 }
+
+// A magpie on a shelf of priced things, making off with a ring
+export function Magpie() {
+  const tag = (x, y, price) => <g key={price} transform={`translate(${x} ${y})`}>
+    <line x1="6" y1="0" x2="6" y2="-9" stroke={INK} strokeWidth="1.5" />
+    <path d="M0 5 L5 0 H40 V20 H5 L0 15 Z" fill={GOLD} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+    <text x="23" y="14.5" textAnchor="middle" fontSize="12" fontWeight="800" fill={INK}>{price}</text>
+  </g>;
+  return <Canvas>
+    <rect x="0" y="142" width="320" height="10" fill={INK} />
+    {/* a radio and a teapot */}
+    <path d="M42 98 L70 78" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+    <rect x="22" y="98" width="70" height="44" rx="6" fill={CREAM} stroke={INK} strokeWidth="3" />
+    <circle cx="43" cy="120" r="12" fill={INK} /><circle cx="43" cy="120" r="5" fill={CREAM} />
+    {[110, 118, 126].map(y => <line key={y} x1="64" y1={y} x2="82" y2={y} stroke={INK} strokeWidth="3" strokeLinecap="round" />)}
+    <path d="M238 112 C224 110 224 134 240 134 M282 116 C294 116 292 100 302 98" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    <path d="M236 142 C228 112 246 102 260 102 C274 102 292 112 284 142 Z" fill="#c8402f" stroke={INK} strokeWidth="3" />
+    <circle cx="260" cy="98" r="5" fill={INK} />
+    {tag(56, 151, '$45')}
+    {tag(244, 151, '$28')}
+    {/* the bird */}
+    <g transform="translate(98 18) scale(2.05)">
+      <path d="M25 35 3 53.5l5.5 4L33 44z" fill="#1e5bd6" />
+      <path d="M31 45v14m7-15v15M27.5 60H33m2 0h5.5" stroke={INK} strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M20 35c1-11 12-15 20-17 1.5-8 13-9 15-.5l6 3.5-6 1.5C55 38 45 47 32 46c-7-.5-12.5-5-12-11z" fill={INK} />
+      <path d="M44 28c4 0 8-1.5 10.5-3.5C54 37 45 45.5 34 45c6-3 8-10 10-17z" fill={CREAM} />
+      <path d="M22 36c5-8 13-10 19-7-2 8-10 12-19 7z" fill="#1e5bd6" />
+      <path d="M27 31c4-2.5 8-3 11-2" stroke={CREAM} strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      <circle cx="49" cy="18.5" r="1.7" fill={CREAM} />
+      <circle cx="58.5" cy="27" r="3.7" fill="none" stroke={GOLD} strokeWidth="2.2" />
+    </g>
+  </Canvas>;
+}

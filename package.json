@@ -15,7 +15,9 @@
     "lumenpulse:db:studio": "drizzle-kit studio --config src/lumenpulse/drizzle.config.ts",
     "lumenpulse:vapid": "node src/lumenpulse/scripts/generate-vapid.mjs",
     "lumenpulse:icons": "node src/lumenpulse/scripts/generate-icons.mjs",
-    "drumscroll:scrape": "tsx src/drumscroll/scripts/scrape.ts"
+    "drumscroll:scrape": "tsx src/drumscroll/scripts/scrape.ts",
+    "stuff:test": "tsx --test src/stuff/tests/lib.test.ts",
+    "stuff:gemini-shape": "tsx src/stuff/tests/gemini-shape.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
