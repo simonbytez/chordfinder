@@ -1,8 +1,12 @@
-// One question to one AI, asked straight from the browser with the person's own
-// key: it goes to the AI's maker and nowhere else. Each provider's request is
-// built here, and the replies come back in one shape.
-import type { AiImage } from "../images";
-import type { ProviderId, Source } from "../types";
+// One question to one AI on the person's own key. Called from the browser, it
+// goes straight to the AI's maker and nowhere else; Reel and LumenPulse also
+// call it on the server. Each provider's request is built here, and the replies
+// come back in one shape.
+import type { ProviderId } from "./providers";
+
+/** A JPEG as base64, with its size in pixels. */
+export type AiImage = { data: string; w: number; h: number };
+export type Source = { title: string; url: string };
 
 export type Schema = Record<string, unknown>;
 
@@ -31,10 +35,10 @@ export class AiError extends Error {
 }
 
 const OFFLINE = new AiError("offline", "Couldn’t reach the AI. Check your connection and try again.");
-const REFUSED = new AiError("refused", "The AI turned this one down. Try another photo or wording, or another model.");
-const CUT = new AiError("cut", "The reply got cut off. Try again with fewer things at once.");
+export const REFUSED = new AiError("refused", "The AI turned this one down. Try another photo or wording, or another model.");
+export const CUT = new AiError("cut", "The reply got cut off. Try again with fewer things at once.");
 
-const aborted = (err: unknown) => err instanceof Error && (err.name === "AbortError" || err.name === "APIUserAbortError");
+export const aborted = (err: unknown) => err instanceof Error && (err.name === "AbortError" || err.name === "APIUserAbortError");
 
 export async function run(engine: Engine, ask: Ask): Promise<Reply> {
   const how = { claude, openai, gemini }[engine.provider];
@@ -121,7 +125,7 @@ async function claude({ model, key }: Engine, ask: Ask): Promise<Reply> {
 
 // ---------- ChatGPT ----------
 
-type OpenAiReply = {
+export type OpenAiReply = {
   status?: string;
   incomplete_details?: { reason?: string };
   error?: { message?: string; code?: string };
@@ -132,7 +136,7 @@ type OpenAiReply = {
   }[];
 };
 
-async function send(url: string, init: RequestInit): Promise<{ status: number; body: unknown }> {
+export async function send(url: string, init: RequestInit): Promise<{ status: number; body: unknown }> {
   let res: Response;
   try {
     res = await fetch(url, init);
@@ -187,7 +191,7 @@ async function openai({ model, key }: Engine, ask: Ask): Promise<Reply> {
   return { text: parts.map((p) => p.text ?? "").join(""), sources: unique(sources) };
 }
 
-function openAiError(status: number, error: OpenAiReply["error"], model: string): AiError {
+export function openAiError(status: number, error: OpenAiReply["error"], model: string): AiError {
   if (status === 401) return new AiError("key", "OpenAI didn’t accept that API key.");
   if (error?.code === "insufficient_quota") return new AiError("credit", "Your OpenAI account is out of credit. Add some at platform.openai.com.");
   if (status === 429) return new AiError("busy", "Your OpenAI account has hit its limit for now. Wait a minute and try again.");

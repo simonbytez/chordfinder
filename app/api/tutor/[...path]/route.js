@@ -69,7 +69,7 @@ async function route(req, path, owner, origin) {
         await lib.markProblem(owner, id, who.message, who.error);
         return ok({ error: who.error, message: who.message }, who.status);
       }
-      await start({ owner, id, ai: who.ai, key: who.key, origin, fresh: !!b.fresh });
+      await start({ owner, id, ai: who.ai, key: who.key, model: who.model, origin, fresh: !!b.fresh });
       return ok();
     }
     if (sub === 'stop' && method === 'POST') { await stop({ owner, id }); return ok(); }

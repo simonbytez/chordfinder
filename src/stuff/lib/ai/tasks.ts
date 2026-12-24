@@ -1,12 +1,14 @@
 // What Magpie asks an AI to do: look at photos, read a list, look up prices,
 // write a listing, and answer questions about everything.
+import { readJson } from "@ai/json";
+import type { ProviderId } from "@ai/providers";
+import { AiError, run, type AiImage, type Engine, type Schema } from "@ai/run";
 import { CATEGORIES } from "../categories";
-import type { AiImage, Box } from "../images";
+import type { Box } from "../images";
 import { latest, placeName, worth } from "../items";
 import { country } from "../money";
 import { blankDraft } from "../parse";
-import type { Comp, Condition, Confidence, Draft, Item, Place, ProviderId, Status, Valuation } from "../types";
-import { AiError, run, type Engine, type Schema } from "./run";
+import type { Comp, Condition, Confidence, Draft, Item, Place, Status, Valuation } from "../types";
 
 const str = { type: "string" };
 const num = { type: "number" };
@@ -15,31 +17,6 @@ const listOf = (items: Schema) => ({ type: "array", items });
 const shape = (properties: Record<string, Schema>): Schema => ({
   type: "object", properties, required: Object.keys(properties), additionalProperties: false,
 });
-
-/** The JSON object in a reply, whether it's all of it, in a code block, or has some talk around it. */
-export function readJson(text: string): Record<string, unknown> {
-  const read = (s: string): Record<string, unknown> | null => {
-    try {
-      const v: unknown = JSON.parse(s.trim());
-      return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-    } catch {
-      return null;
-    }
-  };
-  const whole = read(text);
-  if (whole) return whole;
-  for (const [, block] of [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].reverse()) {
-    const found = read(block);
-    if (found) return found;
-  }
-  // The first opening brace that makes sense through to the last closing one
-  const end = text.lastIndexOf("}") + 1;
-  for (let start = text.indexOf("{"); start >= 0 && start < end; start = text.indexOf("{", start + 1)) {
-    const found = read(text.slice(start, end));
-    if (found) return found;
-  }
-  throw new AiError("failed", "The AI’s reply didn’t come out right. Try again.");
-}
 
 const text = (v: unknown, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const amount = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0);

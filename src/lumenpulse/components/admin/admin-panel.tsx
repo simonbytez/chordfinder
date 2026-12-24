@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Copy, Loader2, Mail, Pause, Play, Plus, Re
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { siteEngine, useSiteAi } from "@ai/settings";
 import { addSource, deleteSource, runDigestsNow, runDueNow, runSourceNow, updateSource } from "@lp/actions/admin";
 import { Button } from "@lp/components/ui/button";
 import { Input } from "@lp/components/ui/input";
@@ -70,7 +71,7 @@ function SourceTable({ sources }: { sources: SourceRow[] }) {
     setRunning(id);
     start(async () => {
       try {
-        const r = await runSourceNow(id);
+        const r = await runSourceNow(id, siteEngine());
         const x = r.ran[0];
         if (x?.ok) toast.success(`Synced ${x.name}`, { description: summarize(r) });
         else toast.error(`Sync failed: ${x?.name ?? id}`, { description: x?.error });
@@ -254,6 +255,7 @@ function AddSourceForm() {
 
 function CronCard({ env }: { env: Props["env"] }) {
   const endpoints = ["/api/flashlights/cron/ingest-stores", "/api/flashlights/cron/ingest-community", "/api/flashlights/cron/send-digests"];
+  const ai = useSiteAi();
   const curl = `curl -fsS -H "Authorization: Bearer $CRON_SECRET" ${env.appUrl}/api/flashlights/cron/ingest-stores`;
   return (
     <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
@@ -284,7 +286,14 @@ function CronCard({ env }: { env: Props["env"] }) {
         <dt className="text-muted-foreground">Database</dt>
         <dd>{env.database}</dd>
         <dt className="text-muted-foreground">Spec extraction</dt>
-        <dd>{env.llm}</dd>
+        <dd>
+          {env.llm} on a schedule
+          <br />
+          {ai.ready ? `${ai.label} when you sync here` : "same when you sync here"} ·{" "}
+          <Link href="/ai" className="underline hover:text-amber">
+            {ai.ready ? "change" : "connect your AI"}
+          </Link>
+        </dd>
         <dt className="text-muted-foreground">CRON_SECRET</dt>
         <dd className={env.cronSecret ? "text-success" : "text-destructive"}>{env.cronSecret ? "configured" : "missing: cron endpoints return 503"}</dd>
         <dt className="text-muted-foreground">Admin password</dt>
@@ -324,10 +333,10 @@ export function AdminPanel({ sources, events, lights, editing, env }: Props) {
           <p className="mt-1 text-sm text-muted-foreground">Store crawlers, community radar, alert dispatch and manual catalog overrides.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={!!busy} onClick={() => global("stores", async () => summarize(await runDueNow("store")))}>
+          <Button variant="outline" disabled={!!busy} onClick={() => global("stores", async () => summarize(await runDueNow("store", siteEngine())))}>
             {busy === "stores" ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Store data-icon="inline-start" />} Sync due stores
           </Button>
-          <Button variant="outline" disabled={!!busy} onClick={() => global("community", async () => summarize(await runDueNow("community")))}>
+          <Button variant="outline" disabled={!!busy} onClick={() => global("community", async () => summarize(await runDueNow("community", null)))}>
             {busy === "community" ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Users data-icon="inline-start" />} Sync community
           </Button>
           <Button

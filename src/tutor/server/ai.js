@@ -1,12 +1,12 @@
 // Tabletop Tutor's line to the AI, shared by the Ask route (pages/api/tutor.js)
 // and the server's tutorial builds (build.js). A task (plan an outline, find the
 // rulebook's pictures, design the table, write a lesson or a section, answer a
-// question, transcribe scanned pages) becomes a prompt for one of three AIs:
+// question, transcribe scanned pages) becomes a prompt for one of four AIs:
 //   jared   Claude on this server's ANTHROPIC_API_KEY. If TUTOR_PASSCODE is set,
 //           callers must give it, so strangers can't spend the key.
-//   claude  Claude on the visitor's own Anthropic key.
-//   openai  ChatGPT on the visitor's own OpenAI key. TUTOR_OPENAI_MODEL
-//           overrides the model.
+//   claude, openai, gemini
+//           The AI the visitor connected to boomcat, on their own key and the
+//           model they picked (see src/ai).
 // Replies stream back as events: {type:'think'|'text', text}.
 import Anthropic from '@anthropic-ai/sdk';
 import { createHash, timingSafeEqual } from 'crypto';
@@ -14,9 +14,11 @@ import {
   SYSTEM, rulebookBlock, outlinePrompt, OUTLINE_SCHEMA, sectionPrompt, askPrompt,
   TRANSCRIBE_SYSTEM, transcribePrompt, CONTINUE, FIGURES_SYSTEM, figuresPrompt, boardPrompt, lessonPrompt,
 } from './prompts';
+import { PROVIDERS, provider } from '../../ai/providers';
+import { readEngine } from '../../ai/server';
 
+// What Jared's Claude runs on
 const MODEL = 'claude-opus-5-5';
-const OPENAI_MODEL = process.env.TUTOR_OPENAI_MODEL || 'gpt-6.2-astra';
 // TUTOR_OPENAI_URL points ChatGPT requests elsewhere, such as a proxy or a local stand-in for testing
 const OPENAI_URL = process.env.TUTOR_OPENAI_URL || 'https://api.openai.com/v1/responses';
 // Each request stops itself before the hosting time limit (60s, see
@@ -41,7 +43,7 @@ export function buildRequest(body) {
   const { task } = body;
   const partial = body.partial == null ? null : str(body.partial, MAX_PARTIAL);
   const base = {
-    model: MODEL,
+    // The model is filled in when it's sent (see stream)
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     thinking: { type: 'adaptive', display: 'summarized' },
@@ -126,11 +128,14 @@ export function buildRequest(body) {
   return 'Unknown task.';
 }
 
-function describeClaude(err, ai) {
+const cantUse = (ai, model) => `Your ${provider(ai).company} account can’t use ${model}. Pick another model under Choose the AI.`;
+
+function describeClaude(err, ai, model) {
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
     if (ai === 'claude') return { message: 'Anthropic turned down your API key. Check it under Choose the AI.', retry: false, kind: 'key' };
     return { message: "The server's Anthropic API key was rejected.", retry: false };
   }
+  if (err instanceof Anthropic.NotFoundError && ai === 'claude') return { message: cantUse(ai, model), retry: false, kind: 'key' };
   if (err instanceof Anthropic.RateLimitError) return { message: 'Claude is busy right now.', retry: true };
   if (err instanceof Anthropic.BadRequestError) return { message: `Claude couldn't take this request: ${err.message}`, retry: false };
   if (err instanceof Anthropic.InternalServerError || err instanceof Anthropic.APIConnectionError) {
@@ -164,19 +169,44 @@ class OpenAIError extends Error {
   }
 }
 
+const systemText = request => (typeof request.system === 'string' ? request.system : request.system.map(b => b.text).join('\n\n'));
+const plainText = content => (typeof content === 'string' ? content : content.map(b => b.text).join(''));
+
+// Reads a stream of server-sent events, handing over the JSON in each one
+async function readEvents(res, handle) {
+  const event = chunk => {
+    // Each event is a few lines; the JSON on its data: lines is all that matters
+    const data = chunk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n');
+    if (data && data !== '[DONE]') handle(JSON.parse(data));
+  };
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true }).replace(/\r/g, '');
+    let gap;
+    while ((gap = buf.indexOf('\n\n')) >= 0) {
+      event(buf.slice(0, gap));
+      buf = buf.slice(gap + 2);
+    }
+  }
+  event(buf);
+}
+
 function toOpenAI(request, summaries) {
-  const system = typeof request.system === 'string' ? request.system : request.system.map(b => b.text).join('\n\n');
   const part = b => (b.type === 'image'
     ? { type: 'input_image', image_url: `data:${b.source.media_type};base64,${b.source.data}`, detail: 'high' }
     : { type: 'input_text', text: b.text });
   const { effort, format } = request.output_config || {};
   return {
-    model: OPENAI_MODEL,
+    model: request.model,
     // The instructions lead the input, where they're the same every time and get cached
     input: [
-      { role: 'developer', content: system },
+      { role: 'developer', content: systemText(request) },
       ...request.messages.map(m => (m.role === 'assistant'
-        ? { role: 'assistant', content: typeof m.content === 'string' ? m.content : m.content.map(b => b.text).join('') }
+        ? { role: 'assistant', content: plainText(m.content) }
         : { role: 'user', content: typeof m.content === 'string' ? m.content : m.content.map(part) })),
     ],
     max_output_tokens: request.max_tokens,
@@ -216,11 +246,7 @@ async function streamOpenAI(request, key, send, signal) {
   let thought = false;
   let refused = false;
   const finish = (response, stop) => { result = { stop: refused ? 'refusal' : stop, usage: response && response.usage }; };
-  // Each server-sent event is a few lines; the JSON on its data: lines is all that matters
-  const handle = chunk => {
-    const data = chunk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n');
-    if (!data || data === '[DONE]') return;
-    const ev = JSON.parse(data);
+  await readEvents(res, ev => {
     const response = ev.response || {};
     if (ev.type === 'response.output_text.delta') send({ type: 'text', text: ev.delta });
     else if (ev.type === 'response.reasoning_summary_text.delta') { thought = true; send({ type: 'think', text: ev.delta }); }
@@ -237,74 +263,132 @@ async function streamOpenAI(request, key, send, signal) {
       const e = ev.error || ev;
       throw new OpenAIError(ev.status || 500, e.message || 'The reply failed.', e.code);
     }
-  };
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true }).replace(/\r/g, '');
-    let gap;
-    while ((gap = buf.indexOf('\n\n')) >= 0) {
-      handle(buf.slice(0, gap));
-      buf = buf.slice(gap + 2);
-    }
-  }
-  handle(buf);
+  });
   if (!result) throw new OpenAIError(502, 'The reply broke off.');
   return result;
 }
 
-function describeOpenAI(err) {
+function describeOpenAI(err, model) {
   if (!(err instanceof OpenAIError)) return { message: 'Couldn’t reach OpenAI.', retry: true };
   const { status, code } = err;
   if (status === 401) return { message: 'OpenAI turned down your API key. Check it under Choose the AI.', retry: false, kind: 'key' };
   if (code === 'insufficient_quota') return { message: 'Your OpenAI account is out of credit. Add some at platform.openai.com.', retry: false };
   if (status === 429) return { message: 'ChatGPT is busy right now.', retry: true };
-  if (status === 404 || code === 'model_not_found') return { message: `Your OpenAI account can’t use ${OPENAI_MODEL}.`, retry: false };
+  if (status === 404 || code === 'model_not_found') return { message: cantUse('openai', model), retry: false, kind: 'key' };
   if (status === 400 || status === 403) return { message: `ChatGPT couldn’t take this request: ${err.message}`, retry: false };
   if (status >= 500) return { message: 'ChatGPT had a hiccup.', retry: true };
   return { message: `OpenAI returned an error (${status}).`, retry: false };
 }
 
-// What a visitor's own key can look like: printable, no spaces, a sensible length
-const OWN_KEY = /^[\x21-\x7e]{8,400}$/;
-export const AIS = ['openai', 'claude', 'jared'];
-export const COMPANY = { claude: 'Anthropic', openai: 'OpenAI' };
-export const NAME = { jared: 'Claude', claude: 'Claude', openai: 'ChatGPT' };
+// ---------- Gemini ----------
+
+const GEMINI_URL = process.env.TUTOR_GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/models';
+
+class GeminiError extends Error {
+  constructor(status, message, badKey) {
+    super(message);
+    this.status = status;
+    this.badKey = badKey;
+  }
+}
+
+// Exported for the request-shape test, which sends it to Google without a key
+export function toGemini(request) {
+  const part = b => (b.type === 'image' ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } } : { text: b.text });
+  const { effort, format } = request.output_config || {};
+  return {
+    systemInstruction: { parts: [{ text: systemText(request) }] },
+    contents: request.messages.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: typeof m.content === 'string' ? [{ text: m.content }] : m.content.map(part),
+    })),
+    generationConfig: {
+      maxOutputTokens: request.max_tokens,
+      thinkingConfig: { includeThoughts: true, thinkingLevel: (effort || 'medium').toUpperCase() },
+      ...(format ? { responseMimeType: 'application/json', responseJsonSchema: format.schema } : {}),
+    },
+  };
+}
+
+async function streamGemini(request, key, send, signal) {
+  const res = await fetch(`${GEMINI_URL}/${encodeURIComponent(request.model)}:streamGenerateContent?alt=sse`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(toGemini(request)),
+    signal,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    // Some errors come wrapped in a list
+    const e = ((Array.isArray(body) ? body[0] : body) || {}).error || {};
+    throw new GeminiError(res.status, e.message || `Google answered ${res.status}.`, (e.details || []).some(d => d.reason === 'API_KEY_INVALID'));
+  }
+  let stop = null;
+  let usage;
+  await readEvents(res, ev => {
+    if (ev.error) throw new GeminiError(ev.error.code || 500, ev.error.message || 'The reply failed.');
+    if (ev.usageMetadata) usage = ev.usageMetadata;
+    if (ev.promptFeedback && ev.promptFeedback.blockReason) stop = 'refusal';
+    const [first] = ev.candidates || [];
+    if (!first) return;
+    for (const p of (first.content && first.content.parts) || []) if (p.text) send({ type: p.thought ? 'think' : 'text', text: p.text });
+    const why = first.finishReason;
+    if (why) stop = why === 'MAX_TOKENS' ? 'max_tokens' : /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION/.test(why) ? 'refusal' : 'end_turn';
+  });
+  if (!stop) throw new GeminiError(502, 'The reply broke off.');
+  return { stop, usage };
+}
+
+function describeGemini(err, model) {
+  if (!(err instanceof GeminiError)) return { message: 'Couldn’t reach Google.', retry: true };
+  const { status } = err;
+  if (err.badKey || status === 401 || status === 403) return { message: 'Google turned down your API key. Check it under Choose the AI.', retry: false, kind: 'key' };
+  if (status === 429) return { message: 'Your Gemini key has hit its limit for now. Wait a minute, or turn on billing in AI Studio.', retry: true };
+  if (status === 404) return { message: cantUse('gemini', model), retry: false, kind: 'key' };
+  if (status >= 500) return { message: 'Gemini had a hiccup.', retry: true };
+  return { message: `Gemini couldn’t take this request: ${err.message}`, retry: false };
+}
+
+export const COMPANY = Object.fromEntries(PROVIDERS.map(p => [p.id, p.company]));
+export const NAME = { jared: 'Claude', ...Object.fromEntries(PROVIDERS.map(p => [p.id, p.name])) };
 
 // Checks which AI a request asked for and whether it may use it. `header` reads
-// a request header. Returns { ai, key } or { status, error, message }.
+// a request header. Returns { ai, key, model } or { status, error, message }.
 export function access(header) {
   const asked = header('x-tutor-ai');
-  const ai = AIS.includes(asked) ? asked : 'jared';
+  const ai = COMPANY[asked] ? asked : 'jared';
   if (ai === 'jared') {
     if (!process.env.ANTHROPIC_API_KEY) {
-      return { status: 503, error: 'setup', message: 'Jared’s Claude isn’t set up on this server. Choose the AI to use your own key instead.' };
+      return { status: 503, error: 'setup', message: 'Jared’s Claude isn’t set up on this server. Choose the AI to use your own instead.' };
     }
     const passcode = process.env.TUTOR_PASSCODE;
     if (passcode && !sameSecret(header('x-tutor-passcode') || '', passcode)) {
       return { status: 401, error: 'passcode', message: 'This needs the passcode.' };
     }
-    return { ai, key: null };
+    return { ai, key: null, model: MODEL };
   }
-  const key = String(header('x-tutor-key') || '').trim();
-  if (!OWN_KEY.test(key)) {
-    return { status: 400, error: 'key', message: `Add your ${COMPANY[ai]} API key under Choose the AI.` };
-  }
-  return { ai, key };
+  const engine = readEngine({ provider: ai, model: header('x-tutor-model'), key: header('x-tutor-key') });
+  if (!engine) return { status: 400, error: 'key', message: `Add your ${COMPANY[ai]} API key under Choose the AI.` };
+  return { ai, key: engine.key, model: engine.model };
 }
 
+// Builds from before there was a choice of model don't say which they're on
+const modelFor = (ai, model) => (ai === 'jared' ? MODEL : model || provider(ai).models[0].id);
+
 // Streams one request's reply through `send`. Resolves to { stop, usage }, or throws.
-export async function stream({ ai, key, request, send, signal }) {
-  if (ai === 'openai') return streamOpenAI(request, key, send, signal);
+export async function stream({ ai, key, model, request, send, signal }) {
+  const asked = { ...request, model: modelFor(ai, model) };
+  if (ai === 'openai') return streamOpenAI(asked, key, send, signal);
+  if (ai === 'gemini') return streamGemini(asked, key, send, signal);
+  // Haiku has no other model to hand a declined request to
+  if (asked.model.includes('haiku')) { delete asked.betas; delete asked.fallbacks; }
   // A visitor's key gets a client of its own, made for this request only
   const anthropic = ai === 'claude' ? new Anthropic({ apiKey: key }) : (client = client || new Anthropic());
-  return streamClaude(anthropic, request, send, signal);
+  return streamClaude(anthropic, asked, send, signal);
 }
 
 // What to tell the visitor about a failed request: { message, retry, kind? }
-export function describe(err, ai) {
-  return ai === 'openai' ? describeOpenAI(err) : describeClaude(err, ai);
+export function describe(err, ai, model) {
+  const on = modelFor(ai, model);
+  return ai === 'openai' ? describeOpenAI(err, on) : ai === 'gemini' ? describeGemini(err, on) : describeClaude(err, ai, on);
 }

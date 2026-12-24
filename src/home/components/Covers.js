@@ -320,3 +320,22 @@ export function Magpie() {
     </g>
   </Canvas>;
 }
+
+// A big pair of lips mid-word on a strip of film, with the caption it's guessing
+export function Lips() {
+  const red = '#d3203a';
+  return <Canvas>
+    <rect x="0" y="14" width="320" height="152" fill="#3b0d18" />
+    {[...Array(17).keys()].map(i => <g key={i}>
+      <rect x={4 + i * 19} y="19" width="11" height="8" rx="2" fill="#ffb3a7" />
+      <rect x={4 + i * 19} y="153" width="11" height="8" rx="2" fill="#ffb3a7" />
+    </g>)}
+    <rect x="40" y="33" width="240" height="114" rx="6" fill={CREAM} />
+    <path d="M84 84 C104 58 132 44 148 50 Q160 56 172 50 C188 44 216 58 236 84 C216 118 190 128 160 128 C130 128 104 118 84 84 Z" fill={red} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M100 84 C122 76 140 72 160 74 C180 72 198 76 220 84 C200 102 184 108 160 108 C136 108 120 102 100 84 Z" fill="#3b0d18" />
+    <path d="M122 77 C140 72 180 72 198 77 C188 86 176 88 160 88 C144 88 132 86 122 77 Z" fill={CREAM} />
+    <path d="M112 72 Q126 60 140 57" fill="none" stroke={CREAM} strokeWidth="4" strokeLinecap="round" opacity=".55" />
+    <rect x="88" y="131" width="144" height="26" rx="13" fill={GOLD} stroke={INK} strokeWidth="2.5" />
+    <text x="160" y="149" textAnchor="middle" fontSize="15" fontWeight="800" fill={INK}>“elephant shoes”</text>
+  </Canvas>;
+}

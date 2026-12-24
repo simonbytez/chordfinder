@@ -3,7 +3,7 @@
 // they keep going while you browse; choosing the same file again after an
 // interruption picks up where it stopped.
 import * as tus from 'tus-js-client';
-import { api } from './api';
+import { api, identify } from './api';
 
 const uploads = new Map();   // movie id -> { id, fileName, sent, total, speed, status, error }
 const listeners = new Set();
@@ -37,14 +37,18 @@ function measure(entry, sent) {
   entry.speed = now > t0 ? (sent - s0) / ((now - t0) / 1000) : 0;
 }
 
-// onMovie(movie, shelves) is called whenever the server sends back a newer copy of the movie
-export async function add(file, { movies, onMovie }) {
+// onMovie(movie, shelves) is called whenever the server sends back a newer copy of the
+// movie, and say(message) if the AI couldn't help work out what it is
+export async function add(file, { movies, onMovie, say }) {
   const existing = movies.find(m => m.status === 'uploading' && m.fileName === file.name && m.size === file.size && !uploads.has(m.id));
   const { movie, upload } = await api('/upload', { method: 'POST', body: { fileName: file.name, size: file.size, resumeId: existing ? existing.id : undefined } });
   onMovie(movie);
   // Work out what the movie is while the file is still on its way
   if (!existing || !existing.identifiedBy) {
-    api(`/${movie.id}/identify`, { method: 'POST', body: {} }).then(r => onMovie(r.movie, r.shelves)).catch(() => {});
+    identify(movie.id, {}).then(r => {
+      onMovie(r.movie, r.shelves);
+      if (r.aiProblem) say(`No smart shelves for this one. ${r.aiProblem}`);
+    }).catch(() => {});
   }
 
   const entry = { id: movie.id, fileName: file.name, sent: 0, total: file.size, speed: 0, status: 'uploading', error: '', samples: [] };

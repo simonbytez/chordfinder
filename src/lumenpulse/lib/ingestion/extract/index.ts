@@ -1,3 +1,4 @@
+import type { Engine } from "@ai/run";
 import { throwFromCandela } from "../../specs";
 import { extractWithLlm, llmProvider } from "./llm";
 import { parseSpecsHeuristically } from "./regex";
@@ -10,11 +11,11 @@ export type ExtractionResult = { specs: ExtractedSpecs; method: "llm" | "regex";
  * budget remains; always backfills gaps from the deterministic parser, and falls
  * back to it entirely if the LLM call or validation fails.
  */
-export async function extractSpecs(input: ExtractionInput, opts: { allowLlm: boolean; timeoutMs?: number }): Promise<ExtractionResult> {
+export async function extractSpecs(input: ExtractionInput, opts: { allowLlm: boolean; timeoutMs?: number; engine?: Engine | null }): Promise<ExtractionResult> {
   const regex = parseSpecsHeuristically(input);
-  if (!opts.allowLlm || !llmProvider()) return { specs: finalize(regex), method: "regex" };
+  if (!opts.allowLlm || !(opts.engine || llmProvider())) return { specs: finalize(regex), method: "regex" };
   try {
-    const llm = await extractWithLlm(input, opts.timeoutMs);
+    const llm = await extractWithLlm(input, opts.timeoutMs, opts.engine);
     const merged: ExtractedSpecs = {
       ...llm,
       brand: llm.brand || regex.brand,

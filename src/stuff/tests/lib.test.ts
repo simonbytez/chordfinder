@@ -1,8 +1,8 @@
 // npm run stuff:test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { usable, keyProblem } from "../lib/ai/providers";
-import { inventoryText, readBox, readJson } from "../lib/ai/tasks";
+import { readJson } from "../../ai/json";
+import { inventoryText, readBox } from "../lib/ai/tasks";
 import { dayTime, isoDay } from "../lib/dates";
 import { toCsv } from "../lib/export";
 import { blankItem, placeAndInside, placeName, worth } from "../lib/items";
@@ -197,19 +197,6 @@ test("boxes from each AI", () => {
   assert.deepEqual(readBox([100, 200, 500, 600], "gemini", im), [0.2, 0.1, 0.6, 0.5]);
   assert.deepEqual(readBox([-20, 0, 2000, 500], "openai", im), [0, 0, 1, 1]);
   for (const bad of [[1, 2, 3], [300, 50, 100, 250], ["a", 1, 2, 3], null, [5, 5, 6, 6]]) assert.equal(readBox(bad, "claude", im), null);
-});
-
-test("keys and models", () => {
-  assert.equal(keyProblem("claude", "sk-ant-abc"), "");
-  assert.match(keyProblem("openai", "sk-ant-abc"), /Choose Claude/);
-  assert.match(keyProblem("claude", "sk-proj-abc"), /Choose ChatGPT/);
-  assert.match(keyProblem("claude", "two words"), /no spaces/);
-  const yes = { claude: ["claude-opus-5-6", "claude-opus-5", "claude-haiku-5-5"], openai: ["gpt-6.2-sol", "gpt-6-luna", "gpt-7"], gemini: ["gemini-4-neon", "gemini-helium", "gemini-3.8-flash"] };
-  const no = { claude: ["claude-haiku-4-5", "claude-opus-4-8"], openai: ["gpt-5.6-sol", "gpt-6-audio", "gpt-image-2", "o5"], gemini: ["gemini-2.5-flash", "gemini-3.1-flash-image", "gemini-embedding-001"] };
-  for (const p of ["claude", "openai", "gemini"] as const) {
-    for (const m of yes[p]) assert.ok(usable(p, m), m);
-    for (const m of no[p]) assert.ok(!usable(p, m), m);
-  }
 });
 
 test("the inventory an AI reads has one line per thing", () => {

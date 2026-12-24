@@ -1,6 +1,8 @@
 // The account menu in the nav, and changing the password.
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { KeyRound, LogOut, UserRound, X, LoaderCircle } from 'lucide-react';
+import { KeyRound, LogOut, Sparkles, UserRound, X, LoaderCircle } from 'lucide-react';
+import { useSiteAi } from '../../ai/settings';
 import { api } from '../lib/api';
 import s from '../../../styles/Reel.module.css';
 
@@ -9,6 +11,7 @@ const MIN_LENGTH = 6;
 export function AccountMenu({ onChangePassword, onSignOut }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const ai = useSiteAi();
 
   useEffect(() => {
     if (!open) return;
@@ -24,6 +27,7 @@ export function AccountMenu({ onChangePassword, onSignOut }) {
       <UserRound size={20} />
     </button>
     {open && <div className={s.menu} role="menu">
+      <Link href="/ai" role="menuitem"><Sparkles size={17} />{ai.ready ? `Your AI: ${ai.label}` : 'Connect your AI'}</Link>
       <button type="button" role="menuitem" onClick={() => { setOpen(false); onChangePassword(); }}><KeyRound size={17} />Change password</button>
       <button type="button" role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}><LogOut size={17} />Sign out</button>
     </div>}

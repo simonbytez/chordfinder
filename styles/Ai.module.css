@@ -1,0 +1,96 @@
+/* The "Your AI" page, on the home page's paper */
+.page {
+  --ink: #1d1a16;
+  --muted: #5e574d;
+  --ai-accent: #1d1a16;
+  --ai-on-accent: #fffdf8;
+  min-height: 100vh;
+  padding: 40px 24px 72px;
+  background: #f6f1e7;
+  color: var(--ink);
+  font-family: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.main {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.main h1 {
+  margin: 12px 0 0;
+  font-size: clamp(40px, 8vw, 60px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.main h2 {
+  margin: 40px 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.main p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.main .lead {
+  margin: 14px 0 24px;
+  font-size: 19px;
+}
+
+.card {
+  padding: 22px;
+  border: 1px solid rgba(29, 26, 22, 0.12);
+  border-radius: 18px;
+  background: #fffdf8;
+}
+
+.uses {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+
+.uses a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.main a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 24px 16px 48px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+}

@@ -1,5 +1,7 @@
 "use server";
 
+import type { Engine } from "@ai/run";
+import { readEngine } from "@ai/server";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -25,7 +27,9 @@ import { getLightBySlug } from "@lp/lib/queries";
 import { slugify, throwFromCandela } from "@lp/lib/specs";
 import type { LightDTO } from "@lp/lib/types";
 
-export async function runSourceNow(sourceId: string): Promise<IngestionReport> {
+// `ai` is the AI connected to boomcat in the admin's browser. It reads the specs of new
+// products for this run only, and its key isn't stored or logged.
+export async function runSourceNow(sourceId: string, ai: Engine | null): Promise<IngestionReport> {
   await assertAdmin();
   const db = await getDb();
   const [src] = await db.select().from(s.sources).where(eq(s.sources.id, z.string().min(1).parse(sourceId))).limit(1);
@@ -33,14 +37,14 @@ export async function runSourceNow(sourceId: string): Promise<IngestionReport> {
   const report =
     src.adapterType === "reddit_rss"
       ? await runCommunityIngestion({ sourceId, force: true })
-      : await runStoreIngestion({ sourceId, force: true });
+      : await runStoreIngestion({ sourceId, force: true, engine: readEngine(ai) });
   refresh();
   return report;
 }
 
-export async function runDueNow(kind: "store" | "community"): Promise<IngestionReport> {
+export async function runDueNow(kind: "store" | "community", ai: Engine | null): Promise<IngestionReport> {
   await assertAdmin();
-  const report = kind === "store" ? await runStoreIngestion({ maxSources: 4 }) : await runCommunityIngestion({});
+  const report = kind === "store" ? await runStoreIngestion({ maxSources: 4, engine: readEngine(ai) }) : await runCommunityIngestion({});
   refresh();
   return report;
 }

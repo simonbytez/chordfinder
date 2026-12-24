@@ -1,3 +1,4 @@
+import type { Engine } from "@ai/run";
 import { and, asc, eq, isNotNull, like, not, sql } from "drizzle-orm";
 import { getDb, type Database } from "@lp/db";
 import * as s from "@lp/db/schema";
@@ -86,8 +87,9 @@ const LLM_MIN_LEFT_MS = 12_000;
  * `deadline` bounds the slow parts (sitemap page fetches, LLM calls). Product
  * writes are never cut short: a half-processed product list could lose items
  * or replay a store's backfill as new-release alerts.
+ * `engine` is the AI to read specs with, when the admin started this with their own connected.
  */
-export async function syncSource(sourceId: string, opts: { force?: boolean; deadline?: number } = {}): Promise<SyncOutcome> {
+export async function syncSource(sourceId: string, opts: { force?: boolean; deadline?: number; engine?: Engine | null } = {}): Promise<SyncOutcome> {
   const db = await getDb();
   const [current] = await db.select().from(s.sources).where(eq(s.sources.id, sourceId)).limit(1);
   if (!current) return { sourceId, name: sourceId, ok: false, error: "Unknown source" };
@@ -103,9 +105,9 @@ export async function syncSource(sourceId: string, opts: { force?: boolean; dead
     if (src.adapterType === "shopify_json") {
       const products = await new ShopifyAdapter(src).fetchProducts();
       stats.fetched = products.length;
-      await processProducts(db, src, products, stats, opts.deadline);
+      await processProducts(db, src, products, stats, opts.deadline, opts.engine);
     } else if (src.adapterType === "sitemap_xml") {
-      await runSitemap(db, src, stats, opts.deadline);
+      await runSitemap(db, src, stats, opts.deadline, opts.engine);
     } else {
       await runCommunity(db, src, stats);
     }
@@ -177,7 +179,7 @@ function nextHistory(prev: PricePoint[], p: RawProduct, now: Date): PricePoint[]
   return [...prev, { t: now.toISOString(), p: p.priceUsd, s: p.inStock }].slice(-HISTORY_CAP);
 }
 
-export async function processProducts(db: Database, src: Source, products: RawProduct[], stats: RunStats, deadline?: number) {
+export async function processProducts(db: Database, src: Source, products: RawProduct[], stats: RunStats, deadline?: number, engine?: Engine | null) {
   const lights = await loadLightRefs(db);
   const existing = await db.select().from(s.vendorListings).where(eq(s.vendorListings.sourceId, src.id));
   const byExternal = new Map(existing.map((l) => [l.externalProductId, l]));
@@ -227,7 +229,7 @@ export async function processProducts(db: Database, src: Source, products: RawPr
         variantTitles: p.variants.map((v) => v.title).filter((t) => t && t !== "Default Title"),
         descriptionText: p.descriptionText,
       },
-      { allowLlm: llmBudget > 0 && left > LLM_MIN_LEFT_MS, timeoutMs: Math.min(30_000, left - 5_000) },
+      { allowLlm: llmBudget > 0 && left > LLM_MIN_LEFT_MS, timeoutMs: Math.min(30_000, left - 5_000), engine },
     );
     if (ext.method === "llm") {
       llmBudget--;
@@ -388,7 +390,7 @@ async function updateListing(db: Database, src: Source, l: VendorListing, p: Raw
 // Sitemap sources
 // ---------------------------------------------------------------------------
 
-async function runSitemap(db: Database, src: Source, stats: RunStats, deadline?: number) {
+async function runSitemap(db: Database, src: Source, stats: RunStats, deadline?: number, engine?: Engine | null) {
   const adapter = new SitemapAdapter(src);
   const entries = await adapter.collectUrls();
   stats.fetched = entries.length;
@@ -443,7 +445,7 @@ async function runSitemap(db: Database, src: Source, stats: RunStats, deadline?:
   // Pages still to fetch. A chunk that made no progress drops the store back to its
   // normal interval, so a few permanently failing URLs can't keep it on the fast schedule.
   stats.backlog = newlySeen > 0 ? unseen.length - newlySeen : 0;
-  await processProducts(db, src, products, stats, deadline);
+  await processProducts(db, src, products, stats, deadline, engine);
 }
 
 // ---------------------------------------------------------------------------

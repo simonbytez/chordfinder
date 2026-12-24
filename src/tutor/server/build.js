@@ -164,7 +164,7 @@ class Step {
       let result;
       try {
         result = await stream({
-          ai: this.job.ai, key: this.key, request, signal: ctrl.signal,
+          ai: this.job.ai, key: this.key, model: this.job.model, request, signal: ctrl.signal,
           send: ev => {
             if (ev.type === 'text') {
               call.partial += ev.text;
@@ -184,7 +184,7 @@ class Step {
           this.setJob({ call });
           throw new Yield();
         }
-        const info = describe(err, this.job.ai);
+        const info = describe(err, this.job.ai, this.job.model);
         if (!info.retry) throw new Failed(info.message, info.kind || '');
         call.failures++;
         this.setJob({ call });
@@ -535,13 +535,13 @@ export async function kick(id, origin) {
 }
 
 // Starts a build, or carries one on. `fresh` starts the outline and lessons over.
-export async function start({ owner, id, ai, key, origin, fresh }) {
+export async function start({ owner, id, ai, key, model, origin, fresh }) {
   const games = (await db()).collection('games');
   const game = await games.findOne({ _id: id, owner }, { projection: { status: 1, outline: 1 } });
   if (!game) throw Object.assign(new Error('That game isn’t in your library.'), { status: 404 });
   const now = Date.now();
   const set = {
-    'job.ai': ai, 'job.key': key ? seal(key) : null, 'job.stop': false, 'job.origin': origin, 'job.kickedAt': now,
+    'job.ai': ai, 'job.model': model, 'job.key': key ? seal(key) : null, 'job.stop': false, 'job.origin': origin, 'job.kickedAt': now,
     error: null, errorKind: '', updatedAt: now,
   };
   if (!BUILDING.includes(game.status) || fresh) Object.assign(set, { status: 'planning', stage: 'Carrying on', thinking: '' });

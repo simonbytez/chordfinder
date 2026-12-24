@@ -18,7 +18,9 @@
       "@lp/*": ["./src/lumenpulse/*"],
       "@ds/*": ["./src/drumscroll/*"],
       "@cdl/*": ["./src/cdl/*"],
-      "@stuff/*": ["./src/stuff/*"]
+      "@stuff/*": ["./src/stuff/*"],
+      "@ai/*": ["./src/ai/*"],
+      "@lips/*": ["./src/lips/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],

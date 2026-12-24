@@ -8,7 +8,7 @@ export default function Tutor() {
   return <>
     <Head>
       <title>Tabletop Tutor</title>
-      <meta name="description" content="Drop in a board game rulebook and Claude builds you a tutorial with lessons, quizzes and a cheat sheet." />
+      <meta name="description" content="Drop in a board game rulebook and AI builds you a tutorial with lessons, quizzes and a cheat sheet." />
       <meta name="theme-color" content="#0d0f1c" />
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

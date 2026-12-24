@@ -3,7 +3,7 @@
 // inside its time limit, this sends the text so far back and the AI carries on,
 // so callers just see one long stream. `call` is everything else: the library
 // and builds, under /api/tutor/.
-import { AIS, currentAi, keyFor } from './ai';
+import { currentAi } from './ai';
 
 const PASS_KEY = 'tabletop-tutor:passcode';
 
@@ -27,11 +27,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // visitor's own key. Throws NeedsKey if that key is missing, unless `lenient`
 // (a build's start lets the server say so, on the game).
 export function aiHeaders(lenient) {
-  const ai = currentAi();
-  if (ai === 'jared') return { 'x-tutor-ai': ai, 'x-tutor-passcode': savedPasscode() };
-  const key = keyFor(ai);
-  if (!key && !lenient) throw new NeedsKey(`Add your ${AIS[ai].company} API key to use ${AIS[ai].label}.`);
-  return { 'x-tutor-ai': ai, 'x-tutor-key': key };
+  const { id, label, company, model, key } = currentAi();
+  if (id === 'jared') return { 'x-tutor-ai': id, 'x-tutor-passcode': savedPasscode() };
+  if (!key && !lenient) throw new NeedsKey(`Add your ${company} API key to use ${label}.`);
+  return { 'x-tutor-ai': id, 'x-tutor-model': model, 'x-tutor-key': key };
 }
 
 // One request to the library or builds. Resolves to the JSON reply, or throws.
@@ -108,7 +107,7 @@ async function once(payload, { onText, onThink, signal }) {
     else if (ev.type === 'think') onThink && onThink(ev.text);
     else if (ev.type === 'cut') end = 'cut';
     else if (ev.type === 'done') {
-      if (ev.stop === 'refusal') throw new Declined(`${AIS[currentAi()].name} declined to answer that.`);
+      if (ev.stop === 'refusal') throw new Declined(`${currentAi().name} declined to answer that.`);
       end = ev.stop === 'max_tokens' ? 'max' : 'done';
     } else if (ev.type === 'error') {
       if (ev.kind === 'key') throw new NeedsKey(ev.message);
@@ -153,7 +152,7 @@ export async function run(task, payload, { onText, onThink, signal } = {}) {
       if (failures > 3) throw err;
       await sleep(1500 * failures);
     }
-    if (failures > 3) throw new Error(`${AIS[currentAi()].name} kept stopping before it got anywhere. Try again in a minute.`);
+    if (failures > 3) throw new Error(`${currentAi().name} kept stopping before it got anywhere. Try again in a minute.`);
   }
   throw new Error('That reply ran too long.');
 }

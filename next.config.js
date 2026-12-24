@@ -9,6 +9,8 @@ module.exports = {
   productionBrowserSourceMaps: true,
   // Don't let `next dev` write an AGENTS.md into the repo.
   agentRules: false,
+  // `next dev` prints what server actions are called with, and LumenPulse's syncs carry an API key.
+  logging: { serverFunctions: false },
 
   // These only affect the App Router (app/), where LumenPulse lives at /flashlights.
   // Everything in pages/ works exactly as before.

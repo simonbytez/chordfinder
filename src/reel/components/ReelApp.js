@@ -11,7 +11,6 @@ const SETUP = [
   ['database', 'MONGODB_URI', 'where the library is kept'],
   ['bunny', 'BUNNY_STREAM_LIBRARY_ID + BUNNY_STREAM_API_KEY', 'where the movies are stored and streamed'],
   ['tmdb', 'TMDB_API_KEY', 'posters, cast and details (optional)'],
-  ['claude', 'ANTHROPIC_API_KEY', 'smart shelves (optional)'],
 ];
 
 function Login({ setup, onSignedIn }) {

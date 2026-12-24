@@ -6,7 +6,7 @@
 //   GET    /api/movies                  every movie, plus the shelves in use
 //   POST   /api/movies/upload           { fileName, size, resumeId? } -> new movie + tus credentials
 //   GET    /api/movies/:id              one movie, refreshing its encoding status from Bunny
-//   POST   /api/movies/:id/identify     { tmdbId? | query? } work out (or fix) what the movie is
+//   POST   /api/movies/:id/identify     { tmdbId? | query? } work out (or fix) what the movie is, on the AI in the x-ai-* headers
 //   POST   /api/movies/:id/uploaded     the browser finished sending the file
 //   PATCH  /api/movies/:id              { position, duration } | { title, shelves }
 //   DELETE /api/movies/:id
@@ -19,6 +19,7 @@ import { MIN_LENGTH, hasPassword, passwordMatches, setPassword, sessionCookie, c
 import * as bunny from '../../../src/reel/server/bunny';
 import * as tmdb from '../../../src/reel/server/tmdb';
 import { identify, guessFromFileName } from '../../../src/reel/server/identify';
+import { engineFrom } from '../../../src/ai/server';
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 
@@ -98,7 +99,7 @@ async function handle(req, res) {
     const [ok, password] = await Promise.all([signedIn(req), hasPassword()]);
     return {
       signedIn: ok,
-      setup: { password, database: !!process.env.MONGODB_URI, bunny: bunny.isConfigured(), tmdb: tmdb.hasTmdb(), claude: !!process.env.ANTHROPIC_API_KEY },
+      setup: { password, database: !!process.env.MONGODB_URI, bunny: bunny.isConfigured(), tmdb: tmdb.hasTmdb(), ai: !!process.env.ANTHROPIC_API_KEY },
     };
   }
   if (first === 'login' && method === 'POST') return login(req, res);
@@ -152,9 +153,10 @@ async function handle(req, res) {
     const tmdbId = Number(req.body?.tmdbId) || undefined;
     const query = req.body?.query ? String(req.body.query).slice(0, 200) : undefined;
     const shelves = (await shelfCounts(movies)).filter(s => !(m.shelves || []).includes(s.name) || s.count > 1);
-    const info = await identify({ fileName: m.fileName, duration: m.duration, shelves, tmdbId, query });
+    const engine = engineFrom(name => req.headers[name]);
+    const { info, aiProblem } = await identify({ fileName: m.fileName, duration: m.duration, shelves, tmdbId, query, engine });
     await movies.updateOne({ _id: m._id }, { $set: { ...info, updatedAt: new Date() } });
-    return { movie: shape({ ...m, ...info }), shelves: await shelfCounts(movies) };
+    return { movie: shape({ ...m, ...info }), shelves: await shelfCounts(movies), aiProblem };
   }
 
   if (action === 'uploaded' && method === 'POST') {

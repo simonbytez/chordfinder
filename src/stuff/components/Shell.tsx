@@ -134,7 +134,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {ready && aiSetup && (
         <Dialog title="Pick your AI" onClose={closeAiSetup} small>
           <div className="p-5">
-            {aiSetup.why && <p className="mb-4 text-muted">{aiSetup.why} needs an AI. Magpie uses yours, so you only pay its maker for what you use.</p>}
+            {aiSetup.why && <p className="mb-4 text-muted">{aiSetup.why} needs an AI. Connect yours once and every boomcat app uses it. You only pay its maker for what you use.</p>}
             <AiSetup onDone={closeAiSetup} />
           </div>
         </Dialog>

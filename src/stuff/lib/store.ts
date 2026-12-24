@@ -2,11 +2,16 @@
 
 // Everything Magpie knows, in memory, saved to IndexedDB on every change.
 // Pages read it with useStuff(); changes go through the functions below.
+//
+// The AI and its keys belong to the whole site (see src/ai/settings.ts). Magpie
+// keeps a copy with its own settings, matched up both ways, so that they travel
+// to the person's other devices through Google Drive.
+import { clearAi, getAi, mergeAi, subscribeAi } from "@ai/settings";
 import { useSyncExternalStore } from "react";
 import * as idb from "./idb";
 import { newId } from "./items";
-import { purge, purgeable, type StuffFile } from "./merge";
-import type { Item, Place, SettingKey, Settings, SettingValues } from "./types";
+import { mergeSettings, purge, purgeable, type StuffFile } from "./merge";
+import type { Item, OwnSettings, Place, Settings } from "./types";
 
 export type Stuff = {
   ready: boolean;
@@ -57,16 +62,10 @@ function set(next: Partial<Stuff>) {
   listeners.forEach((fn) => fn());
 }
 
-const DEFAULTS: SettingValues = {
-  ai: "claude",
-  "model.claude": "", "model.openai": "", "model.gemini": "",
-  "key.claude": "", "key.openai": "", "key.gemini": "",
-  syncKeys: true,
-  country: "US",
-};
+const DEFAULTS: OwnSettings = { syncKeys: true, country: "US" };
 
-export function setting<K extends SettingKey>(settings: Settings, key: K): SettingValues[K] {
-  return (settings[key]?.v ?? DEFAULTS[key]) as SettingValues[K];
+export function setting<K extends keyof OwnSettings>(settings: Settings, key: K): OwnSettings[K] {
+  return (settings[key]?.v ?? DEFAULTS[key]) as OwnSettings[K];
 }
 
 // ---------- Loading ----------
@@ -108,12 +107,22 @@ export function load(): Promise<void> {
         })).catch(() => {});
       };
     }
+    // The AI may have been set up here before the site shared one, or changed elsewhere on the site since
+    mergeAi(state.settings);
+    await takeSiteAi();
+    subscribeAi(() => void takeSiteAi());
     const old = purgeable(state.items.values(), Date.now());
     if (old.length) {
       await save({ items: old.map((i) => purge(i, Date.now())) });
     }
   })();
   return loading;
+}
+
+/** Copies in anything newer from the site's AI settings. It counts as a change made here, so Drive gets it too. */
+async function takeSiteAi() {
+  const { settings, changed } = mergeSettings(state.settings, getAi());
+  if (changed) await save({ settings });
 }
 
 // ---------- Saving ----------
@@ -137,6 +146,7 @@ export async function save(changes: Changes, fromDrive = false): Promise<void> {
   const photos = (changes.items ?? []).flatMap((i) => (i.purged ? (state.items.get(i.id)?.photos ?? []) : []));
   if (!fromDrive) edits++;
   set(next);
+  if (changes.settings) mergeAi(changes.settings);
   try {
     const meta = [
       ...(changes.settings ? [{ id: "settings", value: changes.settings }] : []),
@@ -209,7 +219,7 @@ export function placeNamed(path: string): string {
   return parent;
 }
 
-export function changeSettings(values: Partial<SettingValues>) {
+export function changeSettings(values: Partial<OwnSettings>) {
   const settings = { ...state.settings } as Record<string, { v: unknown; at: number }>;
   for (const [k, v] of Object.entries(values)) settings[k] = { v, at: stamp(settings[k]?.at) };
   return save({ settings: settings as Settings });
@@ -228,9 +238,10 @@ export async function takeIn(file: StuffFile): Promise<number> {
   return items.length;
 }
 
-/** Forgets everything on this device. What's in Google Drive stays there. */
+/** Forgets everything on this device, the site's AI keys included. What's in Google Drive stays there. */
 export async function clearDevice() {
   await idb.wipe();
   set({ items: new Map(), places: new Map(), settings: {} });
+  clearAi();
   channel?.postMessage("cleared");
 }

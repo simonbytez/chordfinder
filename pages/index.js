@@ -1,11 +1,14 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Frets, Congas, Counts, Keys, Steps, Scroll, Bones, Board, Meeple, Reel, Beam, Temple, Notebook, Rig, Magpie } from '../src/home/components/Covers';
+import { Frets, Congas, Counts, Keys, Steps, Scroll, Bones, Board, Meeple, Reel, Beam, Temple, Notebook, Rig, Magpie, Lips } from '../src/home/components/Covers';
+import { useSiteAi } from '../src/ai/settings';
 import styles from '../styles/Home.module.css';
 
 // Everything on the site, as cards. Add a product here to give it a card.
 const PRODUCTS = [
+  { href: '/lips', app: true, name: 'Read My Lips', kind: 'family', tag: 'Video', color: '#ffb3a7', Cover: Lips,
+    blurb: 'Drop in a silent home movie and AI reads everyone’s lips. Or have it get every word wrong on purpose, for a bad lip reading.' },
   { href: '/guitar', name: 'Chord Finder', kind: 'music', tag: 'Music', color: '#f28c28', Cover: Frets,
     blurb: 'Find any chord or scale on the guitar neck.' },
   { href: '/salsa', name: 'Salsa Band', kind: 'music', tag: 'Music', color: '#e5484d', Cover: Congas,
@@ -23,7 +26,7 @@ const PRODUCTS = [
   { href: '/realmsend', name: "Realm's End", kind: 'games', tag: 'Game', color: '#1f3b33', Cover: Board,
     blurb: "Two-player strategy where you can't see the other side. Scout, plant listening devices and jammers, and hunt for their flag." },
   { href: '/tutor', name: 'Tabletop Tutor', kind: 'games', tag: 'Game tool', color: '#26285f', Cover: Meeple,
-    blurb: "Drop in any board game's rulebook and Claude sets up the game and teaches it by playing, move by move, on a real board. Ask it anything and keep notes." },
+    blurb: "Drop in any board game's rulebook and AI sets up the game and teaches it by playing, move by move, on a real board. Ask it anything and keep notes." },
   { href: '/flashlights', app: true, name: 'LumenPulse', kind: 'gear', tag: 'Flashlights', color: '#16233b', Cover: Beam,
     blurb: 'New flashlight releases, restocks and price drops from enthusiast stores, plus a spec database to filter by emitter, tint and battery. Alerts go to your phone.' },
   { href: '/stuff', app: true, name: 'Magpie', kind: 'gear', tag: 'Home inventory', color: '#7fb3a8', Cover: Magpie,
@@ -46,6 +49,7 @@ const KIND_KEY = 'boomcat:kind';
 
 export default function Home() {
   const [kind, setKind] = useState('all');
+  const ai = useSiteAi();
 
   // Remember the filter for this tab, so coming back from a product keeps it
   useEffect(() => {
@@ -80,6 +84,10 @@ export default function Home() {
         boomcat
       </h1>
       <p className={styles.tagline}>Music tools, games, and a few things made for family.</p>
+      <Link href="/ai" className={styles.ai} data-on={ai.ready || undefined}>
+        <span className={styles.aiDot} />
+        {ai.ready ? <>Your AI: <strong>{ai.label}</strong></> : 'Connect your AI'}
+      </Link>
     </header>
 
     <div className={styles.filters} role="group" aria-label="Show">

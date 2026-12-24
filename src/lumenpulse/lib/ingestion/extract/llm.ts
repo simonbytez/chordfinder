@@ -1,3 +1,5 @@
+import { readJson } from "@ai/json";
+import { run, type Engine } from "@ai/run";
 import { EXTRACTION_JSON_SCHEMA, ExtractedSpecsSchema, type ExtractedSpecs, type ExtractionInput } from "./schema";
 
 const SYSTEM_PROMPT = `You are a meticulous flashlight-spec extraction engine for an enthusiast database.
@@ -90,11 +92,25 @@ async function callOpenAI(input: ExtractionInput, timeoutMs: number): Promise<un
   return JSON.parse(msg?.content ?? "{}");
 }
 
+/** The admin's own connected AI, for syncs they start themselves (see src/ai). */
+async function callConnected(engine: Engine, input: ExtractionInput, timeoutMs: number): Promise<unknown> {
+  const { text } = await run(engine, {
+    system: SYSTEM_PROMPT,
+    turns: [{ role: "user", text: userPrompt(input) }],
+    schema: EXTRACTION_JSON_SCHEMA,
+    effort: "low",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  return readJson(text);
+}
+
 /**
- * Structured extraction via the configured provider, validated with Zod. Throws on any failure.
+ * Structured extraction via the admin's connected AI if one came with the request, or else
+ * the provider set up on the server. Validated with Zod. Throws on any failure.
  * `timeoutMs` caps each request; serverless runs pass what is left of their time budget.
  */
-export async function extractWithLlm(input: ExtractionInput, timeoutMs = 30_000): Promise<ExtractedSpecs> {
+export async function extractWithLlm(input: ExtractionInput, timeoutMs = 30_000, engine?: Engine | null): Promise<ExtractedSpecs> {
+  if (engine) return ExtractedSpecsSchema.parse(await callConnected(engine, input, timeoutMs));
   const provider = llmProvider();
   if (!provider) throw new Error("No LLM API key configured");
   const raw = provider === "gemini" ? await callGemini(input, timeoutMs) : await callOpenAI(input, timeoutMs);

@@ -1,8 +1,10 @@
 // The home screen: a rotating hero, rows of movies, search, drag-and-drop
 // uploads, and the movie page and player on top (/movies?m=id, ?watch=id).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Play, Info, Search, Upload, X, Film } from 'lucide-react';
+import { useSiteAi } from '../../ai/settings';
 import { api } from '../lib/api';
 import * as uploads from '../lib/uploads';
 import { AccountMenu, ChangePassword } from './Account';
@@ -49,6 +51,7 @@ function Hero({ movies, paused, onPlay, onOpen }) {
 
 function Empty({ setup, setupList, onChoose }) {
   const missing = setupList.filter(([k]) => !setup[k]);
+  const ai = useSiteAi();
   return <div className={s.empty}>
     <div className={s.emptyGlow} />
     <Film size={52} strokeWidth={1.5} />
@@ -60,6 +63,7 @@ function Empty({ setup, setupList, onChoose }) {
       <strong>Still to set up in Vercel:</strong>
       {missing.map(([k, name, what]) => <div key={k}><code>{name}</code><span>{what}</span></div>)}
     </div>}
+    {!setup.ai && !ai.ready && <p className={s.aiHint}><Link href="/ai">Connect your AI</Link> and it sorts movies onto shelves like “80s Action” as you add them.</p>}
   </div>;
 }
 
@@ -120,7 +124,7 @@ export default function Library({ setup, setupList, onSignedOut }) {
     const videos = files.filter(f => (f.type || '').startsWith('video/') || VIDEO.test(f.name));
     if (!videos.length) return say('That doesn’t look like a video file.');
     if (!setup.bunny) return say('Uploading needs Bunny Stream set up first.');
-    videos.forEach(file => uploads.add(file, { movies: moviesRef.current, onMovie: upsert }).catch(err => say(`${file.name}: ${err.message}`)));
+    videos.forEach(file => uploads.add(file, { movies: moviesRef.current, onMovie: upsert, say }).catch(err => say(`${file.name}: ${err.message}`)));
   }, [setup.bunny, upsert, say]);
 
   // Drop a file anywhere

@@ -2,7 +2,7 @@
 // wrong match.
 import { useEffect, useState } from 'react';
 import { Play, X, RotateCcw, Trash2, Wand2, Search, LoaderCircle, Pencil, Check } from 'lucide-react';
-import { api, bytes } from '../lib/api';
+import { api, bytes, identify } from '../lib/api';
 import { Meta, Card, LogoImg, art } from './Cards';
 import s from '../../../styles/Reel.module.css';
 
@@ -34,7 +34,7 @@ function FixMatch({ movie, canSearch, onClose, onFixed }) {
   async function choose(body, label) {
     setBusy(label);
     setError('');
-    try { onFixed(await api(`/${movie.id}/identify`, { method: 'POST', body })); } catch (err) { setError(err.message); setBusy(''); }
+    try { onFixed(await identify(movie.id, body)); } catch (err) { setError(err.message); setBusy(''); }
   }
 
   return <div className={s.scrim} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>

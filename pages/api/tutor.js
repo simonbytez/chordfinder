@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   }
   const who = access(name => req.headers[name]);
   if (who.error) return res.status(who.status).json({ error: who.error, message: who.message });
-  const { ai, key } = who;
+  const { ai, key, model } = who;
 
   const body = req.body || {};
   if (body.task !== 'ask') return res.status(400).json({ error: 'bad-request', message: 'Unknown task.' });
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => { cut = true; ctrl.abort(); }, BUDGET_MS);
   res.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
   try {
-    const end = await stream({ ai, key, request, send, signal: ctrl.signal });
+    const end = await stream({ ai, key, model, request, send, signal: ctrl.signal });
     send({ type: 'done', ...end });
   } catch (err) {
     if (cut) send({ type: 'cut' });
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       // With a visitor's key, only the status and message: nothing that could carry the key
       if (ai === 'jared') console.error('tutor:', err);
       else console.error(`tutor (${ai}):`, err.status || '', err.message);
-      send({ type: 'error', ...describe(err, ai) });
+      send({ type: 'error', ...describe(err, ai, model) });
     }
   } finally {
     clearTimeout(timer);

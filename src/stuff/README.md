@@ -36,9 +36,8 @@ If someone removes Magpie from their Google account's connected apps, Google del
 | --- | --- |
 | `lib/store.ts` | The items, places and settings in memory, and every way to change them |
 | `lib/sync.ts`, `lib/merge.ts` | Reading Drive, merging, writing back. The newest edit to each item wins; each setting merges by itself |
-| `lib/ai/run.ts` | One request to Claude, ChatGPT or Gemini, straight from the browser with the person's own key |
+| `../ai/` | The AI connected to the whole site: the settings and keys, the models on offer, and one request to ChatGPT, Claude or Gemini straight from the browser. Magpie keeps a copy of the settings so Drive can carry them |
 | `lib/ai/tasks.ts` | The prompts, and reading what comes back: photo scans, lists, price checks, listings, questions |
-| `lib/ai/providers.ts` | The models on offer. Update this when new ones come out |
 | `lib/stats.ts`, `lib/search.ts` | The sums and the search, with no UI in them |
 | `server/google.ts` | Google sign-in |
 
@@ -46,5 +45,5 @@ If someone removes Magpie from their Google account's connected apps, Google del
 
 ```
 npm run stuff:test          # merging, search, stats, parsing, exports
-npm run stuff:gemini-shape  # asks Google whether our Gemini requests are well formed, without a key
+npm run ai:gemini-shape     # asks Google whether every app’s Gemini requests are well formed, without a key
 ```

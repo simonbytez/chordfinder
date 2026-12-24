@@ -1,11 +1,12 @@
 // Turning whatever the camera hands over into JPEGs of a sensible size.
+import type { AiImage } from "@ai/run";
+
 export const FULL_EDGE = 1600;
 const THUMB_EDGE = 420;
 /** Big enough to read a label, and small enough that no AI shrinks it, which would shift the boxes it draws. */
 const AI_EDGE = 1568;
 
 export type Box = [number, number, number, number];
-export type AiImage = { data: string; w: number; h: number };
 
 export async function openImage(file: Blob): Promise<ImageBitmap> {
   try {

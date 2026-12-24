@@ -2,12 +2,13 @@
 // games you've already built.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Dices, Upload, ClipboardPaste, Search, Trash2, Download, ShieldCheck, HardDriveDownload, ArchiveRestore, Users, Clock, LoaderCircle, Pause, TriangleAlert, Bot, KeyRound, Check } from 'lucide-react';
+import { Dices, Upload, ClipboardPaste, Search, Trash2, Download, ShieldCheck, HardDriveDownload, ArchiveRestore, Users, Clock, LoaderCircle, Pause, TriangleAlert, Bot, KeyRound } from 'lucide-react';
 import * as db from '../lib/db';
 import { startNew, watchLibrary, refreshLibrary } from '../lib/builder';
 import { kindOf } from '../lib/extract';
-import { useAi, keyProblem, saveAi } from '../lib/ai';
-import AiSettings from './AiSettings';
+import { AiForm } from '../../ai/AiForm';
+import { useAi } from '../lib/ai';
+import AiSettings, { KEY_NOTE } from './AiSettings';
 import { Modal, toast } from './ui';
 import s from '../../../styles/Tutor.module.css';
 
@@ -51,34 +52,14 @@ function GameCard({ game, onOpen, onDelete, onExport }) {
   </article>;
 }
 
-// In place of the upload buttons until the chosen AI has its key
-function KeySetup({ ai, onChoose }) {
-  const [key, setKey] = useState('');
-  const [problem, setProblem] = useState('');
-  const save = () => {
-    const k = key.trim();
-    const trouble = keyProblem(ai.id, k);
-    if (trouble) return setProblem(trouble);
-    saveAi(ai.id, { [ai.id]: k });
-    toast('Key saved. Now drop in a rulebook.');
-  };
+// In place of the upload buttons until there's an AI to read the rules
+function KeySetup({ onChoose }) {
   return <section className={s.drop} data-setup aria-labelledby="key-setup">
     <div className={s.dropIcon}><KeyRound size={26} /></div>
-    <h2 id="key-setup">First, add your {ai.company} API key</h2>
-    <p>{ai.label} runs on your own {ai.company} account, so it needs a key before it can read a rulebook.</p>
-    <ol className={s.setupSteps}>
-      <li>Go to <a href={ai.keyUrl} target="_blank" rel="noreferrer">{ai.keySite}</a> and sign in. The account needs a little credit for API use.</li>
-      <li>Create a new secret key and copy it.</li>
-      <li>Paste it below and save.</li>
-    </ol>
-    <form className={s.setupForm} onSubmit={e => { e.preventDefault(); save(); }}>
-      <input type="password" value={key} placeholder={ai.keyHint} aria-label={`Your ${ai.company} API key`} autoComplete="off" spellCheck={false} autoCapitalize="off"
-        onChange={e => { setKey(e.target.value); setProblem(''); }} />
-      <button type="submit" className={s.btnPrimary}><Check size={17} />Save key</button>
-    </form>
-    {problem && <p className={s.setupProblem} role="alert">{problem}</p>}
-    <p className={s.setupNote}>The key is saved in this browser. While a tutorial builds, the server keeps it locked away so the build can finish without you, then deletes it.</p>
-    <p className={s.setupAlt}>Or <button type="button" onClick={onChoose}>choose a different AI</button>.</p>
+    <h2 id="key-setup">First, connect your AI</h2>
+    <p>It reads the rulebook and teaches the game, on your own account. Connect it once and every boomcat app can use it.</p>
+    <div className={s.aiForm}><AiForm note={KEY_NOTE} say={() => toast('Connected. Now drop in a rulebook.')} /></div>
+    <p className={s.setupAlt}>Or <button type="button" onClick={onChoose}>use Jared’s Claude</button>, if you have the passcode.</p>
   </section>;
 }
 
@@ -109,7 +90,7 @@ export default function Library({ onOpen }) {
     const drop = e => {
       e.preventDefault(); depthCount = 0; setDragging(false);
       if (!e.dataTransfer?.files?.length) return;
-      if (!ai.ready) return toast(`Add your ${ai.company} API key first.`, 'error');
+      if (!ai.ready) return toast('Connect your AI first.', 'error');
       begin([...e.dataTransfer.files]);
     };
     window.addEventListener('dragenter', enter);
@@ -189,7 +170,7 @@ export default function Library({ onOpen }) {
     </header>
 
     {/* Until the AI has its key, setting it up comes first, in place of the upload buttons */}
-    {!ai.ready && <KeySetup key={ai.id} ai={ai} onChoose={() => setChoosing(true)} />}
+    {!ai.ready && <KeySetup onChoose={() => setChoosing(true)} />}
 
     <div className={s.libHero}>
       <h1>Drop in a rulebook.<br /><span>Learn the game.</span></h1>

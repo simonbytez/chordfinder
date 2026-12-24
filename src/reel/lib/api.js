@@ -1,8 +1,13 @@
+import { aiHeaders } from '../../ai/settings';
+
+// Works out what a movie is (or fixes it) with the AI connected to boomcat
+export const identify = (id, body) => api(`/${id}/identify`, { method: 'POST', body, headers: aiHeaders() });
+
 // Calls Reel's API and turns failures into errors with the server's message.
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, headers } = {}) {
   const res = await fetch(`/api/movies${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
   });

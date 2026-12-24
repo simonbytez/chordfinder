@@ -3,13 +3,14 @@
 // Looking up prices online, for one thing or a pile of them. It carries on
 // while you move around the app.
 import { useSyncExternalStore } from "react";
-import { AiError } from "./ai/run";
+import { AiError } from "@ai/run";
+import { chosenAi, getAi } from "@ai/settings";
 import { lookUpPrice } from "./ai/tasks";
 import { forAi, openImage } from "./images";
 import { photoBlob } from "./photos";
 import { editItem, getStuff } from "./store";
 import { toast } from "./ui-state";
-import { aiContext, chosenAi } from "./use-ai";
+import { aiContext } from "./use-ai";
 
 type Pricing = { total: number; done: number; /** Being looked up, or waiting to be. */ ids: Set<string> };
 const IDLE: Pricing = { total: 0, done: 0, ids: new Set() };
@@ -36,7 +37,7 @@ async function lookUp(id: string, signal: AbortSignal) {
   const item = getStuff().items.get(id);
   const ctx = aiContext("Looking up prices", signal);
   if (!item || item.deletedAt || !ctx) return;
-  const { label } = chosenAi(getStuff());
+  const { label } = chosenAi(getAi());
   const blob = item.photos[0] ? await photoBlob(item.photos[0], "full").catch(() => null) : null;
   const image = blob ? await forAi(await openImage(blob)).catch(() => null) : null;
   const found = await lookUpPrice(ctx, item, image, Date.now());

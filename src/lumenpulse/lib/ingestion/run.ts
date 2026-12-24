@@ -1,3 +1,4 @@
+import type { Engine } from "@ai/run";
 import { and, asc, inArray, ne, sql } from "drizzle-orm";
 import { getDb } from "@lp/db";
 import { sources } from "@lp/db/schema";
@@ -5,6 +6,9 @@ import { processPendingEvents, type MatchSummary } from "../alerts/matcher";
 import { decayStatuses, sourceIsDue, syncSource, type SyncOutcome } from "./engine";
 
 export type IngestionReport = { ran: SyncOutcome[]; alerts: MatchSummary; durationMs: number };
+
+/** `engine` is the AI connected by whoever started the run. Scheduled runs have none and use the server's key. */
+type RunOptions = { sourceId?: string; force?: boolean; maxSources?: number; engine?: Engine | null };
 
 const STORE_TYPES = ["shopify_json", "sitemap_xml"] as const;
 
@@ -25,7 +29,7 @@ export const START_SOURCE_BEFORE_MS = 10_000;
  * matcher. `maxSources` and the time budget keep one invocation inside serverless
  * time limits; call the cron endpoint again (or more often) to drain the queue.
  */
-async function runKind(kind: "store" | "community", opts: { sourceId?: string; force?: boolean; maxSources?: number }): Promise<IngestionReport> {
+async function runKind(kind: "store" | "community", opts: RunOptions): Promise<IngestionReport> {
   const started = Date.now();
   const deadline = started + RUN_BUDGET_MS;
   const db = await getDb();
@@ -54,12 +58,12 @@ async function runKind(kind: "store" | "community", opts: { sourceId?: string; f
   for (const id of ids) {
     // Unstarted sources were never claimed, so they stay due for the next call.
     if (ran.length && Date.now() - started > START_SOURCE_BEFORE_MS) break;
-    ran.push(await syncSource(id, { force: opts.force, deadline }));
+    ran.push(await syncSource(id, { force: opts.force, deadline, engine: opts.engine }));
   }
   if (kind === "store") await decayStatuses();
   const alerts = await processPendingEvents();
   return { ran, alerts, durationMs: Date.now() - started };
 }
 
-export const runStoreIngestion = (opts: { sourceId?: string; force?: boolean; maxSources?: number } = {}) => runKind("store", opts);
-export const runCommunityIngestion = (opts: { sourceId?: string; force?: boolean; maxSources?: number } = {}) => runKind("community", opts);
+export const runStoreIngestion = (opts: RunOptions = {}) => runKind("store", opts);
+export const runCommunityIngestion = (opts: RunOptions = {}) => runKind("community", opts);

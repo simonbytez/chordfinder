@@ -1,0 +1,229 @@
+/* Goes inside apps with very different looks, light and dark, so everything is
+   mixed from the text color around it. Apps can set --ai-accent and
+   --ai-on-accent for the button and the chosen AI. */
+.form {
+  --line: color-mix(in srgb, currentColor 22%, transparent);
+  --soft: color-mix(in srgb, currentColor 7%, transparent);
+  --quiet: color-mix(in srgb, currentColor 72%, transparent);
+  --accent: var(--ai-accent, currentColor);
+  display: grid;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.form p {
+  margin: 0;
+}
+
+.which {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.which legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.which label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  border-radius: 8px;
+  color: var(--quiet);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.which input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.which label:has(input:checked) {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: inherit;
+}
+
+.which label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.field input::placeholder {
+  color: var(--quiet);
+}
+
+/* The list a browser drops down is drawn on its own background, not the app's */
+.field option,
+.field optgroup {
+  background: Canvas;
+  color: CanvasText;
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.field small,
+.note {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.field a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.key {
+  position: relative;
+  display: block;
+}
+
+.key input {
+  padding-right: 48px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.key button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 46px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+.key button:hover {
+  color: inherit;
+}
+
+.problem,
+.said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.problem {
+  background: color-mix(in srgb, #e5484d 18%, transparent);
+}
+
+.said {
+  background: color-mix(in srgb, #30a46c 20%, transparent);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quiet {
+  background: none;
+  color: var(--quiet);
+}
+
+.quiet:hover {
+  border-color: var(--line);
+  color: inherit;
+}
+
+.main {
+  background: var(--ai-accent, #1d1a16);
+  color: var(--ai-on-accent, #fffdf8);
+}
+
+.main:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.main:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.key button:focus-visible,
+.buttons button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

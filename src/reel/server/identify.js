@@ -1,13 +1,15 @@
 // Works out what a video is from its file name: a quick guess, then candidates
-// from TMDB, then Claude picks the right one and files it onto the home
-// screen's shelves (rows like "Mind-Bending Sci-Fi"). Works with whatever is
-// configured: TMDB alone takes the top hit, Claude alone describes the movie
-// from what it knows, and with neither the cleaned-up file name is the title.
-import Anthropic from '@anthropic-ai/sdk';
+// from TMDB, then an AI picks the right one and files it onto the home screen's
+// shelves (rows like "Mind-Bending Sci-Fi"). The AI is the one connected to
+// boomcat in the browser that asked, or else Claude on the server's own key.
+// Works with whatever there is: TMDB alone takes the top hit, an AI alone
+// describes the movie from what it knows, and with neither the cleaned-up file
+// name is the title.
+import { readJson } from '../../ai/json';
+import { AiError, run } from '../../ai/run';
 import * as tmdb from './tmdb';
 
-const MODEL = 'claude-opus-5-5';
-let anthropic;
+const ours = () => (process.env.ANTHROPIC_API_KEY ? { provider: 'claude', model: 'claude-opus-5-5', key: process.env.ANTHROPIC_API_KEY } : null);
 
 const JUNK = /\b(2160p|1080p|720p|576p|480p|4k|uhd|hdr(10)?\+?|dv|dolby ?vision|blu-?ray|brrip|bdrip|web-?dl|webrip|web|hdtv|dvdrip|dvdscr|x26[45]|h ?26[45]|hevc|avc|aac(2 ?0)?|ac3|eac3|dts(-?hd)?|ddp?5 ?1|atmos|10 ?bit|remux|proper|repack|extended|unrated|imax|director'?s cut|yify|yts|rarbg)\b.*$/i;
 
@@ -22,7 +24,8 @@ export function guessFromFileName(name) {
   return { query: s || String(name || '').replace(/\.[a-z0-9]{2,4}$/i, ''), year };
 }
 
-const SCHEMA = {
+// Exported for the request-shape test (src/ai/tests)
+export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['matchId', 'title', 'year', 'shelves', 'overview', 'genres'],
@@ -36,9 +39,7 @@ const SCHEMA = {
   },
 };
 
-async function askClaude({ fileName, minutes, candidates, shelves }) {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
-  anthropic = anthropic || new Anthropic();
+async function askAi(engine, { fileName, minutes, candidates, shelves }) {
   const list = candidates.length
     ? candidates.map((c, i) => `${i + 1}. [id ${c.id}] ${c.title} (${c.year || 'year unknown'}): ${c.overview}`).join('\n')
     : 'None.';
@@ -55,30 +56,21 @@ Identify the video and file it:
 - title and year: the movie's real title and release year, even when no candidate matches. If it isn't a released movie (a home video, a recording), give a clean descriptive title and a null year.
 - shelves: one to three rows for the home screen. Reuse an existing shelf whenever it fits. A new shelf should be a short, specific, inviting row name in Title Case, like "Mind-Bending Sci-Fi", "Cozy Animated Adventures", "80s Action" or "Oscar Winners", broad enough that other movies could join it. Don't use a bare genre name like "Drama".
 - overview and genres: only when matchId is null, a one or two sentence description and one to three genres from what you know. Otherwise leave them empty.`;
-  try {
-    const res = await anthropic.beta.messages.create({
-      model: MODEL,
-      max_tokens: 8000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-      system: 'You catalog a private movie library for a streaming-style app.',
-      messages: [{ role: 'user', content: prompt }],
-    });
-    if (res.stop_reason === 'refusal') return null;
-    const text = res.content.find(b => b.type === 'text');
-    const out = text ? JSON.parse(text.text) : null;
-    if (out) out.shelves = (out.shelves || []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
-    return out;
-  } catch (err) {
-    console.error('reel: Claude identify failed:', err.message);
-    return null;
-  }
+  const reply = await run(engine, {
+    system: 'You catalog a private movie library for a streaming-style app.',
+    turns: [{ role: 'user', text: prompt }],
+    schema: SCHEMA,
+    effort: 'low',
+  });
+  const out = readJson(reply.text);
+  out.shelves = (Array.isArray(out.shelves) ? out.shelves : []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
+  return out;
 }
 
-// Returns the fields to store on the movie. `tmdbId` or `query` override the
-// file name when fixing a wrong match by hand.
-export async function identify({ fileName, duration, shelves = [], tmdbId, query }) {
+// Returns { info, aiProblem }: the fields to store on the movie, and what went
+// wrong with the visitor's own AI, if something did. `tmdbId` or `query`
+// override the file name when fixing a wrong match by hand.
+export async function identify({ fileName, duration, shelves = [], tmdbId, query, engine }) {
   const guess = query ? { query, year: null } : guessFromFileName(fileName);
   const minutes = duration ? Math.round(duration / 60) : null;
   let candidates = [];
@@ -89,9 +81,20 @@ export async function identify({ fileName, duration, shelves = [], tmdbId, query
     candidates = await tmdb.search(guess.query, guess.year).catch(() => []);
   }
 
-  const ai = await askClaude({ fileName: query || fileName, minutes, candidates, shelves });
+  let ai = null;
+  let aiProblem = '';
+  const using = engine || ours();
+  if (using) {
+    try {
+      ai = await askAi(using, { fileName: query || fileName, minutes, candidates, shelves });
+    } catch (err) {
+      // Only the message, and never the request, which has the key in it
+      console.error(`reel: ${using.provider} identify failed:`, err.message);
+      if (engine && err instanceof AiError) aiProblem = err.message;
+    }
+  }
   let match = tmdbId || (ai && candidates.some(c => c.id === ai.matchId) ? ai.matchId : null);
-  // Claude may recognize a movie the file-name search missed
+  // The AI may recognize a movie the file-name search missed
   if (!match && ai && ai.title && tmdb.hasTmdb() && ai.title.toLowerCase() !== guess.query.toLowerCase()) {
     const again = await tmdb.search(ai.title, ai.year).catch(() => []);
     const hit = again.find(c => !ai.year || c.year === ai.year);
@@ -102,5 +105,5 @@ export async function identify({ fileName, duration, shelves = [], tmdbId, query
   const info = match
     ? await tmdb.details(match)
     : { tmdbId: null, title: (ai && ai.title) || guess.query, year: ai ? ai.year : guess.year, overview: (ai && ai.overview) || '', genres: (ai && ai.genres) || [] };
-  return { ...info, shelves: ai ? ai.shelves : [], identifiedBy: match ? 'tmdb' : ai ? 'claude' : 'file name' };
+  return { info: { ...info, shelves: ai ? ai.shelves : [], identifiedBy: match ? 'tmdb' : ai ? 'ai' : 'file name' }, aiProblem };
 }

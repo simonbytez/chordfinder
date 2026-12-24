@@ -401,7 +401,7 @@ export default function GameView({ id, playing, onPlay, onBack }) {
     </div>
 
     {passcode && <Modal title="Enter the passcode" onClose={() => setPasscode(null)}
-      footer={<><button type="button" className={s.passAlt} onClick={() => { const r = passcode.retry; setPasscode(null); setChoosing({ retry: r }); }}>Use your own key instead</button>
+      footer={<><button type="button" className={s.passAlt} onClick={() => { const r = passcode.retry; setPasscode(null); setChoosing({ retry: r }); }}>Use your own AI instead</button>
         <button type="button" className={s.btnGhost} onClick={() => setPasscode(null)}>Cancel</button>
         <button type="button" className={s.btnPrimary} onClick={() => { savePasscode(code.trim()); const r = passcode.retry; setPasscode(null); r(); }}>Continue</button></>}>
       <p>Whoever runs this site set a passcode for using Claude. It’s saved in this browser once you enter it.</p>

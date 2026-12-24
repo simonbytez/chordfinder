@@ -1,10 +1,13 @@
+import type { Source } from "@ai/run";
+import type { AiValues } from "@ai/settings";
+
 export type Condition = "" | "new" | "like-new" | "good" | "fair" | "poor";
 export type Status = "have" | "lent" | "selling" | "sold" | "gone";
 export type Confidence = "low" | "medium" | "high";
 
 /** Something for sale (or sold) that a price was judged against. */
 export type Comp = { title: string; price: number; where: string; url: string; kind: "sold" | "asking" | "new" };
-export type Source = { title: string; url: string };
+export type { Source };
 
 /** What one of a thing was worth on a given day. Amounts are each, not times the quantity. */
 export type Valuation = {
@@ -70,20 +73,13 @@ export type Place = {
   deletedAt?: number;
 };
 
-export type ProviderId = "claude" | "openai" | "gemini";
-
-export type SettingValues = {
-  ai: ProviderId;
-  "model.claude": string;
-  "model.openai": string;
-  "model.gemini": string;
-  "key.claude": string;
-  "key.openai": string;
-  "key.gemini": string;
+export type OwnSettings = {
   /** Whether the API keys go to Google Drive with everything else. */
   syncKeys: boolean;
   country: string;
 };
+/** Magpie's own settings, plus its copy of the site's AI (see store.ts), which goes to Drive with them. */
+export type SettingValues = AiValues & OwnSettings;
 export type SettingKey = keyof SettingValues;
 /** Each setting carries when it changed, so two devices can merge theirs one by one. */
 export type Settings = { [K in SettingKey]?: { v: SettingValues[K]; at: number } };

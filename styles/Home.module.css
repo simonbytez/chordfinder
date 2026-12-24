@@ -53,6 +53,47 @@
   color: var(--muted);
 }
 
+.ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: border-color 0.15s ease;
+}
+
+.ai strong {
+  font-weight: 700;
+}
+
+.ai:hover {
+  border-color: var(--ink);
+}
+
+.ai:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.aiDot {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.ai[data-on] .aiDot {
+  border-color: #2f8f5b;
+  background: #2f8f5b;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

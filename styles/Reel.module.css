@@ -1346,7 +1346,8 @@
   animation: fade 0.15s ease both;
 }
 
-.menu button {
+.menu button,
+.menu a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1361,12 +1362,24 @@
   white-space: nowrap;
 }
 
-.menu button:hover {
+.menu button:hover,
+.menu a:hover {
   background: var(--surface-2);
 }
 
 .menu svg {
   color: var(--muted);
+}
+
+.aiHint {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.aiHint a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .pwPanel {

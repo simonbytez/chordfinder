@@ -364,23 +364,14 @@
 
 /* In place of the upload buttons until the AI has its key */
 .drop[data-setup] {
+  /* globals.css makes every section a screen tall */
+  min-height: 0;
   margin-top: 8px;
   border-style: solid;
   border-color: color-mix(in srgb, var(--gold) 40%, transparent);
   background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 8%, transparent), rgba(255, 255, 255, 0.01));
 }
 
-.setupSteps {
-  display: grid;
-  gap: 6px;
-  max-width: 46ch;
-  margin: 18px auto 0;
-  padding-left: 1.4em;
-  color: var(--body);
-  text-align: left;
-}
-
-.setupSteps a,
 .drop .setupAlt button {
   border: 0;
   padding: 0;
@@ -390,41 +381,27 @@
   text-decoration: underline;
 }
 
-.setupForm {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  max-width: 520px;
-  margin: 20px auto 0;
-}
-
-.setupForm input {
-  flex: 1 1 240px;
-  min-width: 0;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 14px;
-  outline: 0;
-  background: var(--bg);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 15px;
-}
-
-.setupForm input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.drop .setupProblem {
-  color: var(--bad);
+.drop .setupAlt {
+  margin-top: 20px;
   font-size: 14px;
-  font-weight: 600;
 }
 
-.drop .setupNote {
-  font-size: 13.5px;
+/* The shared form for connecting an AI (src/ai/AiForm), in the tutor's colors */
+.aiForm {
+  --ai-accent: var(--accent);
+  --ai-on-accent: #fff;
+  margin-top: 14px;
+  color: var(--text);
+}
+
+.drop .aiForm {
+  max-width: 480px;
+  margin: 24px auto 0;
+}
+
+.drop .aiForm p {
+  max-width: none;
+  margin: 0;
 }
 
 .dropActions {
@@ -2104,6 +2081,10 @@
   padding: 4px 22px 6px;
 }
 
+.modalBody:last-child {
+  padding-bottom: 22px;
+}
+
 .modalBody p {
   margin: 6px 0 10px;
   color: var(--muted);
@@ -2139,7 +2120,7 @@
 
 .aiChoices {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   min-width: 0;
   margin: 12px 0 4px;
@@ -2201,34 +2182,6 @@
   line-height: 1.4;
 }
 
-.keyBox {
-  position: relative;
-}
-
-.keyBox input,
-.field input.keyHidden {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 14px;
-}
-
-.keyBox input {
-  padding-right: 46px;
-}
-
-.keyBox .iconBtn {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-}
-
-.field input.keyHidden {
-  background: var(--surface);
-  color: var(--faint);
-  letter-spacing: 0.12em;
-  cursor: default;
-}
-
 .modalBody .aiNote {
   margin: 8px 0 4px;
   padding: 10px 12px;
@@ -2238,20 +2191,8 @@
   color: var(--text);
 }
 
-.modalBody .aiProblem {
-  margin: -4px 0 8px;
-  color: var(--bad);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .modalBody .aiHelp {
   font-size: 13.5px;
-}
-
-.aiHelp a {
-  color: var(--accent-text);
-  text-decoration: underline;
 }
 
 .modalFoot .passAlt {
